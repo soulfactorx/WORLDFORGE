@@ -44,14 +44,19 @@ async function reacquire() {
   if (active <= 0 || isHidden() || (lock && !lock.released)) return;
   try { lock = await (navigator as unknown as { wakeLock?: { request(t: 'screen'): Promise<WakeLockSentinelLike> } }).wakeLock?.request('screen') ?? null; } catch { lock = null; }
 }
+// 안드로이드 앱 (v0.166): AI 작업이 시작·끝날 때 알림 — 앱이 뒤에 있어도 이어 가도록 포그라운드 서비스를 켜고 끈다
+let hooks: { busy(): void; idle(): void } | null = null;
+export function setBusyHooks(h: { busy(): void; idle(): void } | null) { hooks = h; }
+
 /** AI 처리 동안 화면 켜짐 유지 (끝나면 놓는다) */
 export async function holdAwake<T>(run: () => Promise<T>): Promise<T> {
-  active++;
+  if (active++ === 0) hooks?.busy();
   void reacquire();
   try { return await run(); }
   finally {
     active--;
     if (active <= 0 && lock) { const l = lock; lock = null; void l.release().catch(() => {}); }
+    if (active <= 0) hooks?.idle();
   }
 }
 

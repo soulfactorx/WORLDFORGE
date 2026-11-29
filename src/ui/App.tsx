@@ -21,6 +21,8 @@ import { UserArtManager } from './UserArtManager';
 import type { WorldPackage } from '../engine/schema';
 import { blankWorld } from '../storage/packages';
 
+const BUILD_LABEL = __BUILD_TARGET__ === 'single' ? '로컬 단일 파일' : __BUILD_TARGET__ === 'app' ? '안드로이드 앱' : '웹';
+
 type View = { name: 'saves' } | { name: 'settings' } | { name: 'play'; saveId: string } | { name: 'editor'; world: WorldPackage | null; notes?: string[]; card?: File; saved?: boolean; library?: boolean; tab?: 'flow'; draftKey?: string; restored?: boolean; origin?: WorldPackage } | { name: 'worldgen' } | { name: 'wizard' } | { name: 'cardworld'; file: File; extras?: File[] } | { name: 'userart' } | { name: 'usage' } | { name: 'storage' };
 
 export function App() {
@@ -70,7 +72,7 @@ export function App() {
       <header className="topbar">
         <span className="topbar-brand">
           <button className="brand" onClick={() => setView({ name: 'saves' })}>WORLDFORGE</button>
-          <span className="muted small nowrap topbar-ver" title={__BUILD_TARGET__ === 'single' ? '로컬 단일 파일' : '웹'}><span className="wide-only">{__BUILD_TARGET__ === 'single' ? '로컬 단일 파일' : '웹'} · </span>v{__APP_VERSION__}</span>
+          <span className="muted small nowrap topbar-ver" title={BUILD_LABEL}><span className="wide-only">{BUILD_LABEL} · </span>v{__APP_VERSION__}</span>
         </span>
         <span className="spacer" />
         {/* PC: 자주 쓰는 도구만 한 줄에, 나머지는 ☰ 메뉴 · 모바일: 모두 ☰ 메뉴 (v0.83.3) */}
@@ -86,9 +88,10 @@ export function App() {
             <button className="mobile-only" onClick={() => setView({ name: 'storage' })} aria-label="저장소 관리">💾 저장소</button>
             {debug && view.name !== 'play' && <button onClick={() => setShowDebug(true)} title="디버그 기록: 세계 만들기 등 모든 AI 호출" aria-label="디버그 기록">🐞 디버그</button>}
             {__BUILD_TARGET__ === 'web' && <a href="./worldforge-offline.html" download title="오프라인 HTML 받기">⤓ 오프라인 HTML</a>}
+            {__BUILD_TARGET__ !== 'app' && <a href="https://github.com/soulfactorx/WORLDFORGE/releases/latest" target="_blank" rel="noreferrer" title="안드로이드 앱(APK) 받기 — 앱이 뒤에 있어도 AI 작업을 이어 갑니다">🤖 안드로이드 앱</a>}
             <InstallButton />
             <a href="https://github.com/soulfactorx/WORLDFORGE" target="_blank" rel="noreferrer" title="GPL-3.0-or-later — 소스 코드">⌥ 소스 (GPL)</a>
-            <span className="topbar-menu-ver muted small">WORLDFORGE {__BUILD_TARGET__ === 'single' ? '로컬 단일 파일' : '웹'} v{__APP_VERSION__}</span>
+            <span className="topbar-menu-ver muted small">WORLDFORGE {BUILD_LABEL} v{__APP_VERSION__}</span>
         </nav>
       </header>
       <main>
