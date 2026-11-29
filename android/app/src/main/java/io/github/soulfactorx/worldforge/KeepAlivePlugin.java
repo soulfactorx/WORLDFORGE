@@ -27,29 +27,38 @@ public class KeepAlivePlugin extends Plugin {
 
     static void setForeground(boolean on) { foreground = on; }
 
+    /** 웹 쪽이 보낸 알림 내용을 서비스에 넘길 Intent로 */
+    private Intent content(PluginCall call) {
+        Double pct = call.getDouble("pct");
+        Double start = call.getDouble("start");
+        return new Intent(getContext(), KeepAliveService.class)
+            .putExtra(KeepAliveService.EXTRA_TITLE, call.getString("title", "AI 작업 중"))
+            .putExtra(KeepAliveService.EXTRA_TEXT, call.getString("text", "앱을 닫지 않으면 뒤에서도 계속합니다"))
+            .putExtra(KeepAliveService.EXTRA_PCT, pct == null ? -1 : (int) Math.round(pct))
+            .putExtra(KeepAliveService.EXTRA_START, start == null ? 0L : (long) (double) start);
+    }
+
     @PluginMethod
     public void start(PluginCall call) {
-        String text = call.getString("text", "앱을 닫지 않으면 뒤에서도 계속합니다");
         // 안드로이드 13+: 알림 권한이 없으면 처음 한 번만 묻는다 (거절해도 작업은 이어진다 — 알림만 안 보인다)
         if (Build.VERSION.SDK_INT >= 33 && !askedPermission && getPermissionState("notifications") != PermissionState.GRANTED) {
             askedPermission = true;
-            call.getData().put("text", text);
             requestPermissionForAlias("notifications", call, "afterPermission");
             return;
         }
-        startService(call, text);
+        startService(call);
     }
 
     @PermissionCallback
     private void afterPermission(PluginCall call) {
-        startService(call, call.getString("text", ""));
+        startService(call);
     }
 
-    private void startService(PluginCall call, String text) {
+    private void startService(PluginCall call) {
         Context c = getContext();
         KeepAliveService.ensureChannels(c);
         NotificationManagerCompat.from(c).cancel(KeepAliveService.ID_DONE);
-        Intent i = new Intent(c, KeepAliveService.class).putExtra(KeepAliveService.EXTRA_TEXT, text);
+        Intent i = content(call);
         try {
             ContextCompat.startForegroundService(c, i);
             running = true;
@@ -65,9 +74,8 @@ public class KeepAlivePlugin extends Plugin {
     public void update(PluginCall call) {
         if (!running) { call.resolve(result(false)); return; }
         Context c = getContext();
-        String text = call.getString("text", "");
         try {
-            NotificationManagerCompat.from(c).notify(KeepAliveService.ID_WORK, KeepAliveService.workNotification(c, text));
+            NotificationManagerCompat.from(c).notify(KeepAliveService.ID_WORK, KeepAliveService.workNotification(c, content(call)));
         } catch (SecurityException e) { /* 알림 권한 없음 */ }
         call.resolve(result(true));
     }

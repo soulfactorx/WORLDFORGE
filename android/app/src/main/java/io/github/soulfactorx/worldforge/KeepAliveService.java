@@ -26,6 +26,9 @@ public class KeepAliveService extends Service {
     static final int ID_WORK = 1001;
     static final int ID_DONE = 1002;
     static final String EXTRA_TEXT = "text";
+    static final String EXTRA_TITLE = "title";
+    static final String EXTRA_PCT = "pct";
+    static final String EXTRA_START = "start";
 
     private PowerManager.WakeLock cpu;
     private WifiManager.WifiLock wifi;
@@ -51,24 +54,40 @@ public class KeepAliveService extends Service {
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    static Notification workNotification(Context c, String text) {
-        return new NotificationCompat.Builder(c, CHANNEL_WORK)
+    /**
+     * 진행 알림: 작업 이름 · 「42% · 인물 찾는 중…」 · 진행률 막대 · 걸린 시간(스스로 흐른다).
+     * pct가 0 미만이면 막대가 오가며 움직인다 (진행률을 모를 때).
+     */
+    static Notification workNotification(Context c, String title, String text, int pct, long start) {
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL_WORK)
             .setSmallIcon(R.drawable.ic_stat_work)
-            .setContentTitle("WORLDFORGE — AI 작업 중")
+            .setContentTitle(title == null || title.isEmpty() ? "AI 작업 중" : title)
             .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setSubText("WORLDFORGE")
+            .setProgress(100, Math.max(0, Math.min(100, pct)), pct < 0)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setContentIntent(openApp(c))
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .build();
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE);
+        if (start > 0) b.setWhen(start).setShowWhen(true).setUsesChronometer(true);
+        return b.build();
+    }
+
+    static Notification workNotification(Context c, Intent i) {
+        String text = i != null && i.getStringExtra(EXTRA_TEXT) != null ? i.getStringExtra(EXTRA_TEXT) : "앱을 닫지 않으면 뒤에서도 계속합니다";
+        String title = i != null ? i.getStringExtra(EXTRA_TITLE) : null;
+        int pct = i != null ? i.getIntExtra(EXTRA_PCT, -1) : -1;
+        long start = i != null ? i.getLongExtra(EXTRA_START, 0L) : 0L;
+        return workNotification(c, title, text, pct, start);
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         ensureChannels(this);
-        String text = intent != null && intent.getStringExtra(EXTRA_TEXT) != null ? intent.getStringExtra(EXTRA_TEXT) : "앱을 닫지 않으면 뒤에서도 계속합니다";
-        Notification n = workNotification(this, text);
+        Notification n = workNotification(this, intent);
         int type = Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC : 0;
         ServiceCompat.startForeground(this, ID_WORK, n, type);
         if (cpu == null) {
