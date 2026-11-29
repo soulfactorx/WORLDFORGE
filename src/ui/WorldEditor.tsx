@@ -141,7 +141,7 @@ export function WorldEditor({ initial, onDone, settings: baseSettings, draftNote
   const [sceneView, setSceneView] = useState<'form' | 'json'>('form');
   const [pruneOnSave, setPruneOnSave] = useState<string[]>([]);
   const [sceneRequest, setSceneRequest] = useState('');
-  const sceneGen = useGenProgress();
+  const sceneGen = useGenProgress('장면 만들기');
   async function genScenes() {
     if (!settings) return;
     try {
@@ -153,7 +153,7 @@ export function WorldEditor({ initial, onDone, settings: baseSettings, draftNote
   }
   // 국면·갈래 카드 (v0.116)
   const [deckRequest, setDeckRequest] = useState('');
-  const deckGen = useGenProgress();
+  const deckGen = useGenProgress('갈래 카드 만들기');
   async function genDeck() {
     if (!settings) return;
     try {
@@ -164,7 +164,7 @@ export function WorldEditor({ initial, onDone, settings: baseSettings, draftNote
     } catch (e) { setStatus(`국면·카드 생성 실패: ${(e as Error).message}`); }
   }
   const [ruleRequest, setRuleRequest] = useState('');
-  const ruleGen = useGenProgress();
+  const ruleGen = useGenProgress('규칙 만들기');
   async function genRules() {
     if (!settings) return;
     try {
@@ -233,7 +233,7 @@ export function WorldEditor({ initial, onDone, settings: baseSettings, draftNote
   const close = () => { flush(); onDone(); };
   const [packUi, setPackUi] = useState<null | 'import' | 'character' | 'rules'>(null);
 
-  const scenarioGen = useGenProgress();
+  const scenarioGen = useGenProgress('임무·조우 만들기');
   async function aiScenario(focus: 'all' | 'encounters' = 'all') {
     if (!settings) return;
     try {

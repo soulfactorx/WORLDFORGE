@@ -3,11 +3,14 @@
  * 다음 단계 쪽으로 천천히 차오른다. 걸린 시간·단계 목록·중단 버튼.
  */
 import { useEffect, useRef, useState } from 'react';
+import { creepPercent } from '../llm/progress';
 import { beginRun, endRun } from '../llm/usage';
+import { useWorkNotice } from './useWorkNotice';
 
 export type OnStage = (stage: string, at?: number, next?: number) => void;
 
-export function useGenProgress() {
+/** title: 알림에 보일 작업 이름 (「규칙 만들기」) */
+export function useGenProgress(title = 'AI 작업') {
   const [stage, setStage] = useState('');
   const [pct, setPct] = useState({ at: 0, next: 0, since: 0, start: 0 });
   const [, tick] = useState(0);
@@ -28,6 +31,7 @@ export function useGenProgress() {
     catch (e) { if (abort.current.signal.aborted) return null; throw e; }
     finally { endRun(runId); setStage(''); setPct({ at: 0, next: 0, since: 0, start: 0 }); }
   }
+  useWorkNotice(title, stage, stage ? creepPercent(pct) : 0, pct.start);
   return { stage, busy: stage !== '', pct, run, cancel: () => abort.current?.abort() };
 }
 
@@ -35,8 +39,7 @@ export function GenProgress({ stage, pct, steps, onCancel, halfLife = 45000 }: {
   stage: string; pct: { at: number; next: number; since: number; start: number }; steps?: string[]; onCancel?: () => void; halfLife?: number;
 }) {
   if (!stage) return null;
-  const creep = pct.at + (pct.next - pct.at) * (1 - Math.exp(-(Date.now() - pct.since) / halfLife)) * 0.9;
-  const shown = Math.min(100, Math.round(creep));
+  const shown = creepPercent(pct, halfLife);
   const sec = Math.floor((Date.now() - (pct.start || Date.now())) / 1000);
   return (
     <div className="gen-progress" role="status" aria-live="polite">

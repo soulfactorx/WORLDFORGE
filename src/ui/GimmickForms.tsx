@@ -27,7 +27,7 @@ const rebuild = (d: SceneDef, g: Gimmick): SceneDef => gimmickScene({ id: d.id, 
 
 export function GimmickForms({ w, set, settings, onStatus }: { w: WorldPackage; set: Set; settings?: LlmSettings | null; onStatus?: (s: string) => void }) {
   const all = w.scenes ?? [];
-  const gen = useGenProgress();
+  const gen = useGenProgress('함정·퍼즐 만들기');
   const [request, setRequest] = useState('');
   const [count, setCount] = useState(() => gimmickCount(w));
   async function aiAdd() {

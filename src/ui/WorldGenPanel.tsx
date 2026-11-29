@@ -1,4 +1,6 @@
 import { useLeaveGuard } from './leaveGuard';
+import { creepPercent } from '../llm/progress';
+import { useWorkNotice } from './useWorkNotice';
 import { beginRun, endRun } from '../llm/usage';
 import { useEffect, useRef, useState } from 'react';
 import { generateWorld, type Size } from '../gm/worldgen/generate';
@@ -30,6 +32,7 @@ export function WorldGenPanel({ settings, onDraft, onCancel }: {
   // 진행률 (v0.46.3 — 카드 세계 만들기와 같은 방식): 긴 AI 호출 중에는 다음 단계 쪽으로 천천히 차오른다
   const [pct, setPct] = useState({ at: 0, next: 0, since: 0, start: 0 });
   const [, tick] = useState(0);
+  useWorkNotice('세계관 만들기', stage, stage ? creepPercent(pct) : 0, pct.start);
   useEffect(() => { if (!stage) return; const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t); }, [stage !== '']);
   const onStage = (st: string, at?: number, next?: number) => {
     setStage(st);
@@ -97,8 +100,7 @@ export function WorldGenPanel({ settings, onDraft, onCancel }: {
         {!busy && prompt.trim().length < 10 && <span className="small muted">설명을 10자 이상 적어 주세요.</span>}
       </div>
       {busy && (() => {
-        const creep = pct.at + (pct.next - pct.at) * (1 - Math.exp(-(Date.now() - pct.since) / 45000)) * 0.9;
-        const shown = Math.min(100, Math.round(creep));
+        const shown = creepPercent(pct);
         const sec = Math.floor((Date.now() - (pct.start || Date.now())) / 1000);
         return (
           <div className="gen-progress" role="status" aria-live="polite">

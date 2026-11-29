@@ -1,4 +1,6 @@
 import { useLeaveGuard } from './leaveGuard';
+import { creepPercent } from '../llm/progress';
+import { useWorkNotice } from './useWorkNotice';
 import { beginRun, endRun } from '../llm/usage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { WorldPackage } from '../engine/schema';
@@ -92,6 +94,7 @@ export function CardWorldPanel({ file, extraFiles, settings, onDone, onCancel, o
   const [failed, setFailed] = useState(false);
   const [pct, setPct] = useState<{ at: number; next: number; since: number; start: number }>({ at: 0, next: 0, since: 0, start: 0 });
   const [, tick] = useState(0);
+  useWorkNotice('카드로 세계관 만들기', stage, stage ? creepPercent(pct) : 0, pct.start);
   useEffect(() => { if (!stage) return; const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t); }, [stage !== '']);
   const onStage = (st: string, at?: number, next?: number) => {
     setStage(st);
@@ -307,8 +310,7 @@ export function CardWorldPanel({ file, extraFiles, settings, onDone, onCancel, o
           <p className="muted small">AI 호출: {findChars ? `인물 찾기 ${Math.max(1, Math.ceil(nWorld / 20))}회 안팎 + ` : ''}세계 구조 1회{translate ? ' + 번역(필요할 때, 동시에)' : ''} + 기본 이미지 고르기 1회{withScenario ? ' + 임무 1회' : ''}{withScenes ? ' + 장면 1회' : ''}{withRules ? ' + 규칙 1회' : ''}{withGimmicks ? ' + 함정·퍼즐 1회' : ''}{classify ? ' + 이미지 분류(필요할 때만)' : ''}. 카드 글이 길면 시간이 걸립니다.</p>
           {busy && (() => {
             // 긴 AI 호출 중에는 다음 단계 쪽으로 천천히 차오르게 한다 (실제 진행률은 단계가 끝날 때 맞춘다)
-            const creep = pct.at + (pct.next - pct.at) * (1 - Math.exp(-(Date.now() - pct.since) / 45000)) * 0.9;
-            const shown = Math.min(100, Math.round(creep));
+            const shown = creepPercent(pct);
             const sec = Math.floor((Date.now() - pct.start) / 1000);
             return (
               <div className="gen-progress" role="status" aria-live="polite">
