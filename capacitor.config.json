@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.soulfactorx.worldforge",
+  "appName": "WORLDFORGE",
+  "webDir": "dist-app",
+  "android": {
+    "backgroundColor": "#16150f"
+  }
+}
