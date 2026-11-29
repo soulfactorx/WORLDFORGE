@@ -1,7 +1,9 @@
 name: Release
 
 # main에 푸시될 때 package.json의 version에 해당하는 릴리스(vX.Y.Z)가 아직 없으면
-# 테스트·빌드 후 태그와 GitHub Release를 만들고 오프라인 HTML을 첨부한다.
+# 테스트·빌드 후 태그와 GitHub Release를 만들고 오프라인 HTML과 안드로이드 앱(APK)을 첨부한다.
+# APK 서명: 저장소 비밀값 ANDROID_KEYSTORE_BASE64·ANDROID_KEYSTORE_PASSWORD·ANDROID_KEY_ALIAS·ANDROID_KEY_PASSWORD가
+# 있으면 그 열쇠로, 없으면 android/app/worldforge-public.keystore(공개 열쇠)로 서명한다.
 # → 릴리스하려면 package.json version을 올리고 CHANGELOG.md에 해당 섹션을 추가해 main에 병합하면 된다.
 on:
   push:
@@ -41,11 +43,32 @@ jobs:
       - if: steps.ver.outputs.exists == 'false'
         run: npm ci && npm test && npm run build:single
       - if: steps.ver.outputs.exists == 'false'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - if: steps.ver.outputs.exists == 'false'
+        name: Build Android APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export WF_KEYSTORE="$RUNNER_TEMP/release.keystore" WF_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" WF_KEY_ALIAS="$KEY_ALIAS" WF_KEY_PASSWORD="$KEY_PASSWORD"
+          fi
+          npm run build:app
+          cd android && ./gradlew assembleRelease --no-daemon
+      - if: steps.ver.outputs.exists == 'false'
         name: Prepare assets and notes
         env:
           TAG: ${{ steps.ver.outputs.tag }}
         run: |
           cp dist-single/index.html "worldforge-${TAG}-offline.html"
+          cp android/app/build/outputs/apk/release/app-release.apk "worldforge-${TAG}-android.apk"
           awk -v v="${TAG#v}" '$0 ~ "^## \\[?"v"\\]?" {f=1; next} /^## / && f {exit} f' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "WORLDFORGE ${TAG}" > notes.md
       - if: steps.ver.outputs.exists == 'false'
@@ -58,4 +81,5 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "WORLDFORGE $TAG" \
             --notes-file notes.md \
-            "worldforge-${TAG}-offline.html"
+            "worldforge-${TAG}-offline.html" \
+            "worldforge-${TAG}-android.apk"

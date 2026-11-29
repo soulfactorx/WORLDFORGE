@@ -4,6 +4,7 @@
 
 - 웹: GitHub Pages (`main` 브랜치에 푸시하면 자동 배포)
 - 오프라인: `worldforge-offline.html` 한 파일을 받아 더블클릭으로 실행 (`file://`)
+- 안드로이드 앱: 릴리스의 `worldforge-vX.Y.Z-android.apk` — 앱이 뒤에 있어도 AI 작업(카드로 세계관 만들기 등)을 이어 간다 ([아래](#안드로이드-앱))
 - AI: 사용자 본인의 API 키(BYOK) — Claude, 그리고 OpenAI 호환 주소면 무엇이든 (OpenAI · OpenRouter · Ollama · LM Studio 등). 제공자를 여럿 등록하고 역할(서술·판단·생성 등)마다 모델을 따로 고를 수 있다
 - AI 없이도: 갈래 카드가 있는 세계(내장 「에테리아」)는 API 키 없이 선택지로 체험할 수 있다
 - 저장: 브라우저 IndexedDB (세계·세이브·이미지·초안) + 파일 내보내기/가져오기
@@ -48,6 +49,7 @@ npm test               # 단위 테스트 (vitest)
 npm run typecheck      # 타입 검사 (tsc -b — 테스트 파일 설정까지 본다)
 npm run build          # dist/        → GitHub Pages용
 npm run build:single   # dist-single/ → 단일 index.html (file:// 실행용)
+npm run build:app      # dist-app/    → 안드로이드 앱에 넣고 android/로 복사 (cap sync)
 npm run ui:audit       # 화면 자동 점검 (Playwright: PC 1280px·모바일 390px — 가로 넘침·작은 터치 대상·16px 미만 입력칸·페이지 오류)
 ```
 
@@ -86,7 +88,26 @@ docs/                  # 설계 문서
 ## 릴리스
 
 `package.json`의 `version`을 올리고 `CHANGELOG.md` 맨 위에 같은 버전 섹션을 추가해 `main`에 푸시하면,
-GitHub Actions가 `npm test` 후 `vX.Y.Z` 태그와 GitHub Release를 만들고 오프라인 HTML을 첨부한다.
+GitHub Actions가 `npm test` 후 `vX.Y.Z` 태그와 GitHub Release를 만들고 오프라인 HTML과 안드로이드 APK를 첨부한다.
+
+## 안드로이드 앱
+
+웹앱을 [Capacitor](https://capacitorjs.com)로 감싼 앱이다 (`android/`). 웹 판과 같은 화면에 다음이 더해진다.
+
+- **뒤에서도 AI 작업**: AI 호출이 시작되면 「AI 작업 중」 알림과 함께 포그라운드 서비스가 떠, 다른 앱으로 가거나 화면을 꺼도 호출이 끊기지 않는다. 앱이 뒤에 있을 때 끝나면 「AI 작업이 끝났습니다」 알림이 온다. 앱을 최근 앱 목록에서 쓸어 없애면 멈춘다.
+- **파일 내보내기**: 공유 창으로 넘겨 파일·드라이브·메신저 등에 저장한다.
+- **뒤로 가기 버튼**: 열린 창 닫기 → 홈 → 홈에서는 앱을 끄지 않고 뒤로 보낸다.
+
+설치: 휴대폰에서 릴리스의 APK를 받아 열고 「출처를 알 수 없는 앱 설치」를 허용한다. 새 버전 APK는 지우지 않고 그대로 덮어 깔면 된다 (세계·세이브 유지). 데이터는 웹 판과 따로 저장된다 — 옮기려면 웹 판에서 「이동 파일」로 내보내 앱에서 가져온다.
+
+서명: 기본은 저장소에 있는 공개 열쇠(`android/app/worldforge-public.keystore`)로 서명한다 — 누구나 같은 열쇠로 서명할 수 있으므로 APK는 이 저장소의 릴리스에서만 받는다. 자신만의 열쇠를 쓰려면 저장소 비밀값 `ANDROID_KEYSTORE_BASE64`(keystore 파일을 base64로)·`ANDROID_KEYSTORE_PASSWORD`·`ANDROID_KEY_ALIAS`·`ANDROID_KEY_PASSWORD`를 넣는다 — 열쇠가 바뀌면 기존 앱 위에 덮어 깔 수 없어 한 번 지우고 다시 깔아야 한다(그 전에 데이터를 내보낼 것).
+
+직접 빌드: Android SDK와 JDK 21이 필요하다.
+
+```bash
+npm run build:app
+cd android && ./gradlew assembleRelease   # → android/app/build/outputs/apk/release/app-release.apk
+```
 
 ## GitHub Pages 설정 (최초 1회)
 
