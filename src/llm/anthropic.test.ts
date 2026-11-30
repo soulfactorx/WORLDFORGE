@@ -36,3 +36,20 @@ describe('Claude: 큰 스키마', () => {
     await expect(llm.json({ system: '다른 오류', user: 'u', maxTokens: 100 }, { type: 'object' })).rejects.toThrow('max_tokens');
   });
 });
+
+/** v0.169: 플레이 서술(스트리밍)은 글 전에 오래 생각하지 않게 — 모델마다 받는 설정으로 */
+describe('Claude: 서술 스트리밍의 생각 설정', () => {
+  it('끌 수 있는 모델은 끄고, Sonnet 5.5는 between_tools, 끌 수 없는 모델은 노력 low, 옛 모델·모르는 이름은 보내지 않는다', async () => {
+    const { narrationThinking } = await import('./anthropic');
+    for (const m of ['claude-haiku-5-5', 'claude-opus-5', 'claude-sonnet-5', 'claude-opus-4-8', 'claude-opus-4-7', 'us.anthropic.claude-haiku-5-5']) expect(narrationThinking(m), m).toEqual({ thinking: { type: 'disabled' } });
+    expect(narrationThinking('claude-sonnet-5-5')).toEqual({ thinking: { type: 'between_tools' } });
+    for (const m of ['claude-opus-5-5', 'claude-fable-5-2', 'claude-mythos-5-1']) expect(narrationThinking(m), m).toEqual({ output_config: { effort: 'low' } });
+    for (const m of ['claude-sonnet-4-6', 'claude-haiku-4-5', 'claude-3-5-sonnet-latest', 'my-model']) expect(narrationThinking(m), m).toEqual({});
+  });
+  it('요청이 노력을 정했으면 생각을 켜 둔 채 그 노력으로', async () => {
+    const { narrationThinking } = await import('./anthropic');
+    expect(narrationThinking('claude-haiku-5-5', 'high')).toEqual({ output_config: { effort: 'high' } });
+    expect(narrationThinking('claude-haiku-5-5', 'minimal')).toEqual({ thinking: { type: 'disabled' } });
+    expect(narrationThinking('claude-haiku-4-5', 'high')).toEqual({});
+  });
+});

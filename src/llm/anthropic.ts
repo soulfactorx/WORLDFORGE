@@ -14,6 +14,29 @@ const cacheOf = (u: { cache_read_input_tokens?: number | null; cache_creation_in
 const tooLarge = new WeakSet<object>();
 
 /**
+ * 플레이 서술(스트리밍)의 생각 설정 (v0.169).
+ * 스트리밍은 사람이 글이 흘러나오기를 기다리는 요청이다 (턴 서술·장면·전투). 그런데 지금 모델들은 thinking을 빼면
+ * 기본으로 생각을 켜고 글을 쓰기 전에 조용히 생각한다 — Haiku 5.5는 기본 노력 medium으로, 턴마다 첫 글자까지 20초가 걸렸다.
+ * 모델마다 받는 설정이 달라 (끄기를 400으로 거절하는 모델이 있다) 모델 이름으로 고른다:
+ *  - 생각을 끌 수 있는 모델(Haiku 5.5 · Opus 5 · Sonnet 5 · Opus 4.7/4.8): 끈다
+ *  - Sonnet 5.5: 끄기 대신 between_tools (도구를 쓰지 않으니 생각하지 않는다)
+ *  - 끌 수 없는 모델(Opus 5.5 · Fable · Mythos): 노력을 low로
+ *  - 그 밖(4.6 이하 — 빼면 생각하지 않는다, 모르는 이름): 보내지 않는다
+ * 요청이 effort를 정했으면(low·medium·high) 그 노력으로 생각을 켜 둔다.
+ */
+export function narrationThinking(model: string, effort?: LlmRequest['effort']): { thinking?: { type: 'disabled' } | { type: 'between_tools' }; output_config?: { effort: 'low' | 'medium' | 'high' } } {
+  const id = model.toLowerCase().replace(/^.*\b(claude-)/, '$1');
+  const alwaysThinks = /^claude-(fable|mythos)-|^claude-opus-5-5\b/.test(id);
+  const betweenTools = /^claude-sonnet-5-5\b/.test(id);
+  const canDisable = /^claude-(haiku-5-5|opus-5(?!-\d)|sonnet-5(?!-\d)|opus-4-[78])\b/.test(id);
+  if (effort && effort !== 'minimal') return alwaysThinks || betweenTools || canDisable ? { output_config: { effort } } : {};
+  if (alwaysThinks) return { output_config: { effort: 'low' } };
+  if (betweenTools) return { thinking: { type: 'between_tools' } };
+  if (canDisable) return { thinking: { type: 'disabled' } };
+  return {};
+}
+
+/**
  * Claude API 어댑터. 브라우저에서 사용자 본인의 API 키로 직접 호출한다(BYOK).
  * - dangerouslyAllowBrowser: 키가 사용자 기기에만 있으므로 허용.
  * - fallbacks: "default": 안전 분류기가 요청을 거절하면 서버가 적절한 모델로 재시도.
@@ -46,7 +69,7 @@ export function createAnthropicClient(s: LlmSettings): LlmClient {
 
   return {
     async stream(req, onText, signal) {
-      const body = base(req);
+      const body = { ...base(req), ...narrationThinking(s.model, req.effort) };
       const at = traceAttempt(req.trace, 'Anthropic Messages API (stream) — beta.messages.stream', body);
       let msg;
       try {

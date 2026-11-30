@@ -32,7 +32,8 @@ export function createOpenAiCompatibleClient(s: LlmSettings): LlmClient {
 
   return {
     async stream(req, onText, signal) {
-      const body = { model: s.model, max_tokens: req.maxTokens, stream: true, messages: messages(req) };
+      // 서술 스트리밍도 생각 깊이를 알린다 (v0.169): 알리지 않으면 모델 기본 깊이로 생각한 뒤에야 글이 나온다
+      const body = { model: s.model, max_tokens: req.maxTokens, stream: true, messages: messages(req), ...reasoning(req) };
       const at = traceAttempt(req.trace, `POST ${url}`, body);
       let res: Response;
       try { res = await fetch(url, { method: 'POST', headers, signal, body: JSON.stringify(body) }); } catch (e) { finishAttempt(at, { error: String((e as Error)?.message ?? e) }); throw e; }
