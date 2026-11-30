@@ -25,15 +25,19 @@ import { cardChoiceBlock } from './storylets';
 
 export interface GuideOutput { summary: string; suggestion: string; choices: { hook?: string; text: string; skill: string; kind: string; scene?: string; stake?: string; option?: string }[]; move?: { text: string; location: string } }
 
-/** 선택지 성격 (v0.58): 매번 서로 다른 맛의 선택지 4개 */
+/** 선택지 성격 (v0.58): 매번 서로 다른 맛의 선택지 4개 — 진행·관계·과감·탐색 (v0.171: 의외 → 탐색) */
 export const CHOICE_KINDS = {
   advance: { icon: '➜', label: '진행', desc: '이야기를 앞으로 미는 행동 — 목표·갈등·수수께끼 쪽으로 한 걸음' },
   bond: { icon: '💬', label: '관계', desc: '인물과 얽히는 행동 — 떠보기·도발·고백·거래·편들기·약속 (말만이 아니라 관계를 흔든다)' },
   bold: { icon: '⚡', label: '과감', desc: '위험을 무릅쓰는 행동 — 판정이 필요하고, 실패하면 일이 커진다' },
   move: { icon: '🧭', label: '이동', desc: '다른 장소로 가는 행동 (v0.82.1)' },
+  probe: { icon: '🔍', label: '탐색', desc: '지금 장면에서 숨은 것을 알아내는 행동 — 수상한 곳을 살피기·말의 빈틈을 캐묻기·흔적을 따라가기·기억을 더듬기' },
+  /** 옛 기록 표시용 (v0.171부터 만들지 않는다 — 스토리와 동떨어진 선택지가 자주 나왔다) */
   wild: { icon: '🎲', label: '의외', desc: '"이래도 되나?" 싶은 엉뚱하거나 금기를 건드리는 행동 — 하지만 이 세계에서 실제로 할 수 있고, 하면 사건이 터진다' },
 } as const;
 export type ChoiceKind = keyof typeof CHOICE_KINDS;
+/** AI가 고르는 성격 (이동은 따로, 의외는 옛 기록용) */
+export const PICK_KINDS = ['advance', 'bond', 'bold', 'probe'] as const;
 
 const GUIDE_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['summary', 'suggestion', 'choices'],
@@ -46,7 +50,7 @@ const GUIDE_SCHEMA = {
     summary: { type: 'string', description: '지금 상황 2~3문장: 이 세계의 분위기와 문체로, 무엇이 걸려 있고 무엇이 수상한지 — 건조한 요약이 아니라 다음이 궁금해지게' },
     suggestion: { type: 'string', description: 'GM의 한마디: 호기심이나 긴장을 건드리는 짧은 떡밥·부추김 (강요하지 않는다)' },
     choices: {
-      type: 'array', minItems: 4, maxItems: 4, description: '마지막 장면에 대한 서로 다른 대응 4개: advance·bond·bold·wild 각각 하나씩',
+      type: 'array', minItems: 4, maxItems: 4, description: '마지막 장면에 대한 서로 다른 대응 4개: advance·bond·bold·probe 각각 하나씩',
       items: {
         type: 'object', additionalProperties: false, required: ['hook', 'text', 'skill', 'kind', 'scene', 'stake', 'option'],
         properties: {
@@ -56,7 +60,7 @@ const GUIDE_SCHEMA = {
           option: { type: 'string', description: '"지금 펼쳐진 갈래 카드"의 갈림길이면 그 ID ("카드ID#갈림길ID"). 아니면 ""' },
           text: { type: 'string', description: '1인칭 행동문 한 줄, 구체적으로 (누구에게·무엇을·어떻게). 예: "샹들리에 아래서 공작에게 춤을 신청한다"' },
           skill: { type: 'string', enum: ['', ...SKILL_IDS], description: `결과가 불확실해 기술을 쓰는 행동이면 그 기술 ID, 아니면 "". ${SKILL_IDS.map((k) => `${k}=${SKILLS[k].name}`).join(', ')}` },
-          kind: { type: 'string', enum: Object.keys(CHOICE_KINDS).filter((k) => k !== 'move'), description: Object.entries(CHOICE_KINDS).filter(([k]) => k !== 'move').map(([k, v]) => `${k}=${v.desc}`).join(' / ') },
+          kind: { type: 'string', enum: [...PICK_KINDS], description: PICK_KINDS.map((k) => `${k}=${CHOICE_KINDS[k].desc}`).join(' / ') },
         },
       },
     },
@@ -74,7 +78,9 @@ const GUIDE_SYSTEM = `너는 1인칭 TRPG의 게임 마스터 안내자다. 방�
   · 마지막 장면에 걸린 것(누군가 대답을 기다림, 내민 물건, 막 일어난 일, 방금 한 말)에 직접 반응하는 선택지가 적어도 3개.
   · 그 장면에 실제로 있는 사람·물건·장소만 짚는다. 이 장소에 없는 인물, 아직 모르는 정보, 갑자기 다른 장소로 튀는 행동은 쓰지 않는다.
   · 플레이어가 방금 한 행동의 결과를 이어받는다 (방금 질문했으면 대답을 받아치거나 캐묻는 쪽, 방금 거절당했으면 다시 설득·물러서기·다른 수).
-  · 성격은 advance·bond·bold·wild 하나씩 — 단 성격 때문에 맥락을 깨지 않는다. wild도 "이 순간에 할 수 있는 뜻밖의 반응"(대담한 말, 엉뚱한 몸짓, 체면을 살짝 넘는 행동)이지, 맥락 없는 사건·다른 곳의 일·처음 나오는 인물이 아니다. advance도 지금 장면에서 목표 쪽으로 내딛는 한 걸음이다 (갑자기 다른 임무로 넘어가지 않는다).
+  · 성격은 advance(진행)·bond(관계)·bold(과감)·probe(탐색) 하나씩 — 단 성격 때문에 맥락을 깨지 않는다. 엉뚱하거나 튀는 행동, 맥락 없는 사건, 다른 곳의 일, 처음 나오는 인물은 쓰지 않는다. 플레이어가 이 이야기 속 주인공이라면 실제로 고민해 볼 만한 행동만 낸다.
+  · advance는 지금 장면에서 목표·갈등 쪽으로 내딛는 한 걸음이다 (갑자기 다른 임무로 넘어가지 않는다). 대화가 무르익었으면 매듭짓고 다음 할 일로 넘어가는 행동도 된다. probe는 방금 장면에서 걸리는 것(말의 빈틈, 이상한 물건, 표정)을 파고드는 행동이다.
+  · 네 선택지는 이야기가 갈 수 있는 서로 다른 방향을 보여 준다 — 고른 것에 따라 다음 장면이 달라지게 (같은 결과로 가는 말투만 다른 선택지 금지).
   · "주변을 살펴본다", "이야기를 나눈다", "다음 장소로 간다" 같은 밋밋한 말 대신 누구에게·무엇을·어떻게를 구체적으로.
   · bold는 결과가 불확실해 판정이 걸리는 행동, bond는 관계를 움직이는 행동이다. 같은 동사를 되풀이하지 않는다.
   · 자연스러우면 하나쯤 "주인공의 성향"을 시험한다 (억지로 넣지 않는다).
@@ -140,7 +146,7 @@ export function basicGuide(world: WorldPackage, s: GameState): GameEvent {
   const brief = storyBrief(world, s);
   const quest = brief.focus;
   const lead = quest?.via.find((v) => v.open && v.kind !== 'go')?.open;
-  // 성격이 다른 네 가지 (v0.58): 진행 · 관계 · 과감 · 의외 — 턴마다 문구를 돌려 쓴다
+  // 성격이 다른 네 가지 (v0.58): 진행 · 관계 · 과감 · 탐색 — 턴마다 문구를 돌려 쓴다
   const r = (list: string[], salt: number) => list[(s.turn + salt) % list.length]!;
   const a = people[0] ? displayName(s, people[0]) : '';
   const b = people[1] ? displayName(s, people[1]) : a;
@@ -152,8 +158,8 @@ export function basicGuide(world: WorldPackage, s: GameState): GameEvent {
       : { kind: 'bond', skill: 'persuasion', text: '지나가는 누군가를 불러 세워 말을 붙인다' },
     { kind: 'bold', skill: romance ? 'deception' : 'investigation', text: romance ? r([`${a || '누군가'}의 대화를 몰래 엿듣는다`, '들키지 않게 출입이 막힌 쪽으로 숨어든다'], 1) : r([`${loc?.name ?? '이곳'}을 샅샅이 뒤져 숨겨진 것을 찾는다`, '위험해 보이는 쪽으로 먼저 발을 들인다'], 1) },
     b
-      ? { kind: 'wild', skill: 'sleight_of_hand', text: r([`${b}의 소지품을 슬쩍 훔쳐본다`, `${b}에게 대뜸 터무니없는 거래를 제안한다`, `${b} 앞에서 일부러 소란을 피워 반응을 본다`], 2) }
-      : { kind: 'wild', skill: '', text: r(['목청껏 외쳐 이 근처에 누가 있는지 불러낸다', '여기 놓인 것 중 하나를 망설임 없이 챙겨 든다'], 2) },
+      ? { kind: 'probe', skill: 'insight', text: r([`${b}의 말에서 걸리는 부분을 되짚어 묻는다`, `${b}의 표정과 손짓을 유심히 살핀다`, `${b}에게 이곳에서 최근 달라진 일을 묻는다`], 2) }
+      : { kind: 'probe', skill: 'perception', text: r([`${loc?.name ?? '이곳'}에 남은 흔적을 꼼꼼히 살핀다`, '눈에 걸리는 물건을 가까이서 들여다본다'], 2) },
   ];
   const mv = moveChoice(world, s, towardFocus(world, s, brief));
   if (mv && !picks.some((p) => p.text === mv)) picks.push({ kind: 'move', skill: '', text: mv });
@@ -167,8 +173,8 @@ export function basicGuide(world: WorldPackage, s: GameState): GameEvent {
     ...(images.length ? { images } : {}),
     choiceSkills: picks.map((c) => (SKILL_IDS.includes(c.skill as SkillId) ? c.skill : '')),
     choiceKinds: picks.map((c) => c.kind),
-    // 기본 선택지에도 걸린 것 (v0.114): 관계 → 그 인물과 가까워짐, 의외 → 판을 키움
-    ...(() => { const st = picks.map((c) => (c.kind === 'bond' && people[0] ? `bond:${people[0].id}` : c.kind === 'wild' ? 'escalate' : '')); return st.some(Boolean) ? { choiceStakes: st } : {}; })(),
+    // 기본 선택지에도 걸린 것 (v0.114): 관계 → 그 인물과 가까워짐
+    ...(() => { const st = picks.map((c) => (c.kind === 'bond' && people[0] ? `bond:${people[0].id}` : '')); return st.some(Boolean) ? { choiceStakes: st } : {}; })(),
     summary,
     suggestion: quest ? `수첩의 목표: ${quest.stage.objective}${a ? ` — 먼저 ${a}에게 말을 걸어 보자.` : ''}` : a ? `${a}에게 말을 걸어 보자 — 이곳 사람들은 낯선 이를 그냥 두지 않는다.` : '무엇이든 해 보라 — 이 세계는 당신의 행동에 반응한다.',
     choices: picks.map((c) => c.text),
@@ -187,7 +193,7 @@ export function guideMaterials(world: WorldPackage, s: GameState): string {
 
 /** 장르·문체·등급·GM 스타일을 붙인 안내 지침 */
 export function guideRules(world: WorldPackage): string {
-  return `- ${genreGuide(world)}${genreProfile(world).combat === 'rare' ? ' 선택지는 대화·사교·관계·음모를 중심으로 하되, wild는 사교계의 금기를 건드리는 쪽으로.' : ''}${world.style?.trim() ? `\n- 이 세계의 문체: ${cut(world.style.trim(), 400)}` : ''}\n- ${RATING_GUIDE[world.manifest.contentRating] ?? RATING_GUIDE.teen}${gmStyleText(world, 'guide')}`;
+  return `- ${genreGuide(world)}${genreProfile(world).combat === 'rare' ? ' 선택지는 대화·사교·관계·음모를 중심으로 하되, bold는 사교계의 체면을 아슬아슬하게 건드리는 쪽으로.' : ''}${world.style?.trim() ? `\n- 이 세계의 문체: ${cut(world.style.trim(), 400)}` : ''}\n- ${RATING_GUIDE[world.manifest.contentRating] ?? RATING_GUIDE.teen}${gmStyleText(world, 'guide')}`;
 }
 
 /**
@@ -202,11 +208,11 @@ export function choiceTailRules(): string {
 - stake: 선택지 글이 "걸 수 있는 것" 하나를 실제로 건드리면 그 ID (예: betray면 정말 그 인물을 저버리는 행동). 선택지끼리 같은 것은 피한다 — 말투만 다르고 같은 결과로 가는 선택지를 만들지 않는다. 맞는 것이 없으면 "". stake를 채우려고 지금 장면과 상관없는 행동을 만들지 않는다 (맥락이 먼저다).
 - 이 꼬리는 "GM 안내"다. 아래 안내 지침을 따른다 (summary·suggestion·choices·move의 뜻과 길이).
 ${GUIDE_SYSTEM.split('\n').slice(1).join('\n')}
-- skill은 다음 중 하나 또는 "": ${SKILL_IDS.join(', ')}. kind는 advance·bond·bold·wild 중 하나씩.`;
+- skill은 다음 중 하나 또는 "": ${SKILL_IDS.join(', ')}. kind는 advance·bond·bold·probe 중 하나씩.`;
 }
 
 /** 한 번 호출 턴(v0.118)의 JSON 가운데 선택지 부분의 모양과 뜻 */
-export const CHOICE_TAIL_SCHEMA_TEXT = `"summary": "지금 상황 2~3문장", "suggestion": "GM의 짧은 한마디", "choices": [{"hook": "방금 쓴 서술의 마지막 장면에서 이 선택지가 반응하는 것 (사람·말·물건·사건)", "text": "1인칭 행동 한 줄", "skill": "", "kind": "advance|bond|bold|wild", "scene": "", "stake": "걸 수 있는 것 ID 또는 \\"\\"", "option": "갈래 카드의 갈림길이면 그 ID"} ×4], "move": {"text": "이동 선택지 한 줄", "location": "이동 가능한 곳 ID 또는 \\"\\""}`;
+export const CHOICE_TAIL_SCHEMA_TEXT = `"summary": "지금 상황 2~3문장", "suggestion": "GM의 짧은 한마디", "choices": [{"hook": "방금 쓴 서술의 마지막 장면에서 이 선택지가 반응하는 것 (사람·말·물건·사건)", "text": "1인칭 행동 한 줄", "skill": "", "kind": "advance|bond|bold|probe", "scene": "", "stake": "걸 수 있는 것 ID 또는 \\"\\"", "option": "갈래 카드의 갈림길이면 그 ID"} ×4], "move": {"text": "이동 선택지 한 줄", "location": "이동 가능한 곳 ID 또는 \\"\\""}`;
 export function guideFieldRules(): string {
   return `선택지(summary · suggestion · choices · move)는 "GM 안내"다:\n${GUIDE_SYSTEM.split('\n').slice(1).join('\n')}\n- stake: 선택지 글이 "걸 수 있는 것" 하나를 실제로 건드릴 때만 그 ID, 선택지끼리 겹치지 않게. 맞는 것이 없으면 "" — stake를 채우려고 장면 밖 행동을 만들지 않는다 (맥락이 먼저다).\n- skill은 SRD 기술 ID(${SKILL_IDS.join(', ')}) 또는 "".`;
 }

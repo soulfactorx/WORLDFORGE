@@ -38,7 +38,7 @@ describe('선택지 맥락 (v0.170)', () => {
       { hook: '문지기의 질문', text: '문지기에게 이름을 댄다', skill: '', kind: 'advance', scene: '', stake: '', option: '' },
       { hook: '문지기의 질문', text: '모른 척 웃으며 되묻는다', skill: 'deception', kind: 'bond', scene: '', stake: '', option: '' },
       { hook: '닫힌 문', text: '문틈으로 안을 엿본다', skill: 'perception', kind: 'bold', scene: '', stake: 'escalate', option: '' },
-      { hook: '문지기의 창', text: '창끝을 손가락으로 툭 밀어 본다', skill: '', kind: 'wild', scene: '', stake: '', option: '' },
+      { hook: '문지기의 창', text: '창끝을 손가락으로 툭 밀어 본다', skill: '', kind: 'probe', scene: '', stake: '', option: '' },
     ] };
     const { narration, tail } = splitTail(`문지기가 창을 고쳐 쥐며 묻는다.\n\n${TAIL_MARK}\n${JSON.stringify(json)}`);
     expect(narration).toContain('문지기');

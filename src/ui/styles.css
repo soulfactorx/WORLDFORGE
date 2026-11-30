@@ -628,6 +628,7 @@ label.file-btn input[type='file'] { position: absolute; inset: 0; width: 100%; h
 .choices .choice-wild .choice-kind { color: #8a3ab0; border-color: #8a3ab0; }
 .choices .choice-bond .choice-kind { color: var(--dialogue); border-color: var(--dialogue); }
 .choices .choice-advance .choice-kind { color: var(--check); border-color: var(--check); }
+.choices .choice-probe .choice-kind { color: var(--accent); border-color: var(--accent); }
 @media (prefers-color-scheme: dark) { .choices .choice-wild .choice-kind { color: #d39af0; border-color: #d39af0; } .choices .choice-bold .choice-kind { color: #f0a070; border-color: #f0a070; } }
 
 /* 서술 이미지 제자리 (v0.59): 배경은 서술 맨 앞 띠, 인물은 그 문단 앞 */

@@ -14,7 +14,7 @@ describe('GM 안내', () => {
     const g = s.log.at(-1)!;
     expect(g.kind).toBe('guide');
     expect(g.choices!.length).toBe(5);
-    expect(g.choiceKinds).toEqual(['advance', 'bond', 'bold', 'wild', 'move']);
+    expect(g.choiceKinds).toEqual(['advance', 'bond', 'bold', 'probe', 'move']);
     expect(g.choices!.at(-1)).toMatch(/(으로|로) 향한다$/); // 이동 선택지 (v0.82.1)
     expect(g.choices).not.toContain('주변을 자세히 살펴본다');
   });
@@ -41,7 +41,7 @@ describe('GM 안내', () => {
     expect(g.type === 'gm_guide' && g.choiceKinds).toEqual(['advance', 'bond', 'bold', 'wild', 'move']);
     expect(g.type === 'gm_guide' && g.choices[4]).toContain('마을 입구'); // AI 글에 장소 이름이 없으면 붙인다
     expect(sys).toContain('move: 이동 선택지');
-    expect(sys).toContain('wild');
+    expect(sys).toContain('probe');
     expect(sys).toContain('건조하고 음산한 문체');
     expect(user).toContain('이야기가 정체되어 있다');
     expect(user).toContain('## 지난 선택지');
