@@ -203,7 +203,7 @@ export function guideRules(world: WorldPackage): string {
 export const TAIL_MARK = '<<선택지>>';
 export function choiceTailRules(): string {
   return `서술을 마친 뒤 (선택지 꼬리 — 플레이어에게는 서술만 보이고, 이 부분은 엔진이 읽는다):
-- 서술 다음에 빈 줄, 그다음 줄에 ${TAIL_MARK} 만 쓰고, 그 아래에 JSON 객체 하나만 쓴다 (코드 블록 표시 없이). 그 뒤에는 아무것도 쓰지 않는다.
+- 서술 다음에 빈 줄, 그다음 줄에 ${TAIL_MARK} 만 쓰고, 그 아래에 JSON 객체 하나만 쓴다 (코드 블록 표시 없이). 그 뒤에는 아무것도 쓰지 않는다. 표시는 글자 그대로 — 꾸미거나(**·# 등) 띄우거나 빠뜨리지 않는다. 표시를 빠뜨리면 JSON이 플레이어에게 그대로 보인다.
 - JSON 모양: {"summary": "...", "suggestion": "...", "choices": [{"hook": "마지막 장면의 무엇에 반응하나", "text": "...", "skill": "", "kind": "advance", "scene": "", "stake": "걸 수 있는 것 ID 또는 \"\"", "option": ""}, ×4], "move": {"text": "...", "location": "ID 또는 빈 글"}}
 - stake: 선택지 글이 "걸 수 있는 것" 하나를 실제로 건드리면 그 ID (예: betray면 정말 그 인물을 저버리는 행동). 선택지끼리 같은 것은 피한다 — 말투만 다르고 같은 결과로 가는 선택지를 만들지 않는다. 맞는 것이 없으면 "". stake를 채우려고 지금 장면과 상관없는 행동을 만들지 않는다 (맥락이 먼저다).
 - 이 꼬리는 "GM 안내"다. 아래 안내 지침을 따른다 (summary·suggestion·choices·move의 뜻과 길이).
@@ -263,29 +263,68 @@ export function parseTailJson(rest: string): { out: GuideOutput | null; report: 
   return { out: null, report: { status: 'failed', error: err, snippet: raw.slice(0, 300) } };
 }
 
+/**
+ * 꼬리가 시작되는 곳 (v0.171): 정확한 표시 <<선택지>> 만 찾으면, AI가 표시를 빠뜨리거나 조금 다르게 쓸 때
+ * (<< 선택지 >>, 《선택지》, **<<선택지>>**, 표시 없이 ```json 이나 { 로 바로 시작) JSON이 서술에 그대로 보이고 선택지는 엔진 기본 안내로 떨어졌다.
+ * 비슷한 표시 · 코드 블록 · 엔진 JSON의 첫 줄 모양을 모두 꼬리의 시작으로 본다. exact: 정확한 표시였는가
+ */
+const MARK_LIKE = /(?:<<|《|＜＜|<|【|\[\[?)\s*선택지\s*(?:>>|》|＞＞|>|】|\]\]?)/;
+const FENCE_JSON = /(^|\n)[ \t]*```[a-z]*[ \t]*\n\s*\{/i;
+const JSON_START = /(^|\n)[ \t]*\{\s*"(?:check|summary|suggestion|choices|discover|go_to|stake|take|flags|feelings)"/;
+export function findTail(text: string): { at: number; exact: boolean } | null {
+  const exact = text.indexOf(TAIL_MARK);
+  const hits: number[] = [];
+  const m = MARK_LIKE.exec(text);
+  if (m) { const ls = text.lastIndexOf('\n', m.index) + 1; hits.push(/^[\s*_#>`]*$/.test(text.slice(ls, m.index)) ? ls : m.index); }
+  for (const re of [FENCE_JSON, JSON_START]) { const x = re.exec(text); if (x) hits.push(x.index + x[1]!.length); }
+  if (exact >= 0) hits.push(exact);
+  if (!hits.length) return null;
+  let at = Math.min(...hits);
+  const isExact = exact >= 0 && at === exact;
+  // 바로 앞 줄이 코드 블록 표시(```)면 그 줄부터 꼬리다
+  const ls = text.lastIndexOf('\n', at - 1) + 1;
+  if (ls === at && at > 0) { const ps = text.lastIndexOf('\n', at - 2) + 1; if (/^[ \t]*```[a-z]*[ \t]*$/i.test(text.slice(ps, at - 1))) at = ps; }
+  return { at, exact: isExact };
+}
+
+/** 흘러나오는 글의 끝에서 꼬리의 시작일 수 있어 붙잡아 둘 곳 (없으면 -1) */
+function holdFrom(full: string): number {
+  const ls = full.lastIndexOf('\n') + 1;
+  const last = full.slice(ls);
+  let hold = -1;
+  // 끝 줄이 꾸밈표만 있거나 <·《·[·【·`·{ 로 시작한다
+  if (/^[ \t*_#>]*(?:[<《＜【`{[].*)?$/.test(last)) hold = ls;
+  // 앞 줄이 { 나 ``` 뿐이고 끝 줄이 이어지는 중이면 그 앞 줄부터
+  if (ls > 0 && (hold === ls || /^\s*"/.test(last))) {
+    const ps = full.lastIndexOf('\n', ls - 2) + 1;
+    if (/^[ \t]*(?:\{|```[a-z]*)[ \t]*$/i.test(full.slice(ps, ls - 1))) hold = ps;
+  }
+  if (hold < 0) for (let k = Math.min(TAIL_MARK.length - 1, full.length); k > 0; k--) if (TAIL_MARK.startsWith(full.slice(-k))) { hold = full.length - k; break; }
+  return hold;
+}
+
 /** 서술 글에서 선택지 꼬리를 떼어 낸다. 꼬리가 없으면 tail = null. report: 꼬리를 어떻게 읽었나 (디버그) */
 export function splitTail(text: string): { narration: string; tail: GuideOutput | null; report: TailReport } {
-  const i = text.indexOf(TAIL_MARK);
-  if (i < 0) return { narration: text.trimEnd(), tail: null, report: { status: 'none' } };
-  const narration = text.slice(0, i).trimEnd();
-  const { out, report } = parseTailJson(text.slice(i + TAIL_MARK.length));
+  const t = findTail(text);
+  if (!t) return { narration: text.trimEnd(), tail: null, report: { status: 'none' } };
+  const narration = text.slice(0, t.at).replace(/(?:\s|\*\*|__|```|---|#+)+$/, '').trimEnd();
+  const rest = text.slice(t.at).replace(MARK_LIKE, '');
+  const { out, report } = parseTailJson(rest);
+  if (!t.exact && out) return { narration, tail: out, report: { ...report, status: report.status === 'ok' ? 'repaired' : report.status, error: `${TAIL_MARK} 표시가 없거나 달라 JSON 모양으로 찾음${report.error ? ` — ${report.error}` : ''}` } };
   return { narration, tail: out, report };
 }
 
 /**
- * 흘러나오는 글에서 꼬리를 감춘다: 표시는 꼬리 표시 앞까지만. 표시가 글 조각 사이에 걸칠 수 있으므로
- * 표시의 앞부분과 같은 끝자락은 다음 조각이 올 때까지 붙잡아 둔다.
+ * 흘러나오는 글에서 꼬리를 감춘다: 표시는 꼬리 시작 앞까지만.
+ * 꼬리의 첫 줄일 수 있는 끝 줄(<·《·[·【·`·{ 로 시작하거나, 표시의 앞부분으로 끝남)은 다음 줄이 올 때까지 붙잡아 둔다.
  */
 export function tailFilter(onText: (delta: string) => void): (delta: string) => void {
   let full = '', shown = 0;
   return (delta: string) => {
     full += delta;
-    const i = full.indexOf(TAIL_MARK);
-    let upto = full.length;
-    if (i >= 0) upto = i;
-    else {
-      for (let k = Math.min(TAIL_MARK.length - 1, full.length); k > 0; k--) if (TAIL_MARK.startsWith(full.slice(-k))) { upto = full.length - k; break; }
-    }
+    const t = findTail(full);
+    const h = t ? -1 : holdFrom(full);
+    const upto = t ? t.at : h >= 0 ? h : full.length;
     if (upto > shown) { onText(full.slice(shown, upto)); shown = upto; }
   };
 }

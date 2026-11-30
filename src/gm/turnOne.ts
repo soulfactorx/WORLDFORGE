@@ -458,7 +458,7 @@ export async function runTurnOne(
 /** 서술 끝 JSON의 규칙 (선택지 꼬리 + 엔진 요청) */
 function tailRules(world: WorldPackage): string {
   return `## 서술을 마친 뒤 — 엔진이 읽는 JSON (플레이어에게는 서술만 보인다)
-- 서술 다음에 빈 줄, 그다음 줄에 ${TAIL_MARK} 만 쓰고, 그 아래에 JSON 객체 하나만 쓴다 (코드 블록 표시 없이). 그 뒤에는 아무것도 쓰지 않는다.
+- 서술 다음에 빈 줄, 그다음 줄에 ${TAIL_MARK} 만 쓰고, 그 아래에 JSON 객체 하나만 쓴다 (코드 블록 표시 없이). 그 뒤에는 아무것도 쓰지 않는다. 표시는 글자 그대로 — 꾸미거나(**·# 등) 띄우거나 빠뜨리지 않는다. 표시를 빠뜨리면 JSON이 플레이어에게 그대로 보인다.
 - 모양: {
   "check": {"approach": "power|finesse|senses|talk|guile|lore 또는 \\"\\"", "dc": "easy|medium|hard"},
   "discover": [], "take": [], "flags": [], "rules": [],
