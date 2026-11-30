@@ -45,7 +45,11 @@ export function stakeLabel(world: WorldPackage, s: GameState, id: string): strin
 }
 
 /** 지금 걸 수 있는 것 — 선택지를 만드는 AI에게 주는 목록 (플레이어가 아는 것만) */
-export function stakeOptions(world: WorldPackage, s: GameState, present: { id: string }[]): { id: string; label: string; note: string }[] {
+/**
+ * opts.scene (v0.170): 선택지 재료용 — 이 자리에 있는 인물의 세력만 넣는다.
+ * 멀리 있는 세력까지 넣으면 "서로 다른 것을 건다"를 채우려고 장면과 상관없는 선택지가 나왔다.
+ */
+export function stakeOptions(world: WorldPackage, s: GameState, present: { id: string }[], opts: { scene?: boolean } = {}): { id: string; label: string; note: string }[] {
   const out: { id: string; label: string; note: string }[] = [];
   const add = (id: string, note: string) => out.push({ id, label: stakeLabel(world, s, id), note });
   add('escalate', '판을 키우는 행동 — 도발·위협·폭력·무모한 시도. 긴장이 크게 오르고 일이 번진다');
@@ -57,7 +61,7 @@ export function stakeOptions(world: WorldPackage, s: GameState, present: { id: s
   }
   const facs = world.factions ?? [];
   const nearFacs = new Set(present.map((c) => world.characters.find((x) => x.id === c.id)?.faction).filter(Boolean));
-  for (const f of [...facs.filter((f) => nearFacs.has(f.id)), ...facs.filter((f) => !nearFacs.has(f.id))].slice(0, 4)) {
+  for (const f of (opts.scene ? facs.filter((f) => nearFacs.has(f.id)) : [...facs.filter((f) => nearFacs.has(f.id)), ...facs.filter((f) => !nearFacs.has(f.id))]).slice(0, 4)) {
     add(`side:${f.id}`, `${f.name}의 편에 서는 행동 — 그 세력의 평판이 오르고 맞선 세력이 알아챈다`);
   }
   // 플레이어가 아는 비밀 (어느 인물이 비밀로 쥐고 있는 명제)
@@ -67,8 +71,9 @@ export function stakeOptions(world: WorldPackage, s: GameState, present: { id: s
     if (c) add(`expose:${c.id}`, `알고 있는 비밀을 드러내는 행동: "${c.statement.slice(0, 40)}" — 파장이 돌아온다`);
   }
   for (const v of worldVars(world).filter((x) => x.poles)) {
-    add(`theme:${v.id}:-`, `세계의 방향을 "${v.poles![0]}" 쪽으로 미는 행동`);
-    add(`theme:${v.id}:+`, `세계의 방향을 "${v.poles![1]}" 쪽으로 미는 행동`);
+    const only = opts.scene ? ' (지금 장면의 행동이 그런 뜻일 때만)' : '';
+    add(`theme:${v.id}:-`, `세계의 방향을 "${v.poles![0]}" 쪽으로 미는 행동${only}`);
+    add(`theme:${v.id}:+`, `세계의 방향을 "${v.poles![1]}" 쪽으로 미는 행동${only}`);
   }
   return out;
 }

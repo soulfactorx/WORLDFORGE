@@ -23,7 +23,7 @@ import { stakeOptions, stakeValid } from '../engine/stakes';
 import { activeStorylet, optionKey, parseOptionKey } from '../engine/storylets';
 import { cardChoiceBlock } from './storylets';
 
-export interface GuideOutput { summary: string; suggestion: string; choices: { text: string; skill: string; kind: string; scene?: string; stake?: string; option?: string }[]; move?: { text: string; location: string } }
+export interface GuideOutput { summary: string; suggestion: string; choices: { hook?: string; text: string; skill: string; kind: string; scene?: string; stake?: string; option?: string }[]; move?: { text: string; location: string } }
 
 /** 선택지 성격 (v0.58): 매번 서로 다른 맛의 선택지 4개 */
 export const CHOICE_KINDS = {
@@ -46,12 +46,13 @@ const GUIDE_SCHEMA = {
     summary: { type: 'string', description: '지금 상황 2~3문장: 이 세계의 분위기와 문체로, 무엇이 걸려 있고 무엇이 수상한지 — 건조한 요약이 아니라 다음이 궁금해지게' },
     suggestion: { type: 'string', description: 'GM의 한마디: 호기심이나 긴장을 건드리는 짧은 떡밥·부추김 (강요하지 않는다)' },
     choices: {
-      type: 'array', minItems: 4, maxItems: 4, description: '성격이 모두 다른 선택지 4개: advance·bond·bold·wild 각각 하나씩',
+      type: 'array', minItems: 4, maxItems: 4, description: '마지막 장면에 대한 서로 다른 대응 4개: advance·bond·bold·wild 각각 하나씩',
       items: {
-        type: 'object', additionalProperties: false, required: ['text', 'skill', 'kind', 'scene', 'stake', 'option'],
+        type: 'object', additionalProperties: false, required: ['hook', 'text', 'skill', 'kind', 'scene', 'stake', 'option'],
         properties: {
+          hook: { type: 'string', description: '이 선택지가 반응하는 것 — 방금 서술의 마지막 장면에 실제로 나온 사람·말·물건·사건 (예: "리아가 내민 편지"). 먼저 이것을 정하고 text를 쓴다' },
           scene: { type: 'string', description: '이 선택지가 "지금 열 수 있는 장면"으로 들어가는 행동이면 그 장면 ID (누르면 장면이 바로 시작된다). 아니면 ""' },
-          stake: { type: 'string', description: '이 선택지에 걸린 것 — "걸 수 있는 것" 목록의 ID. 네 선택지는 서로 다른 것을 건다 (같은 방향으로 가는 선택지를 만들지 않는다). 해당하는 것이 없으면 ""' },
+          stake: { type: 'string', description: '이 선택지 글이 실제로 건드리는 것 — "걸 수 있는 것" 목록의 ID. 선택지끼리 같은 것은 피한다. 맞는 것이 없으면 "" (stake를 채우려고 장면 밖 행동을 만들지 않는다)' },
           option: { type: 'string', description: '"지금 펼쳐진 갈래 카드"의 갈림길이면 그 ID ("카드ID#갈림길ID"). 아니면 ""' },
           text: { type: 'string', description: '1인칭 행동문 한 줄, 구체적으로 (누구에게·무엇을·어떻게). 예: "샹들리에 아래서 공작에게 춤을 신청한다"' },
           skill: { type: 'string', enum: ['', ...SKILL_IDS], description: `결과가 불확실해 기술을 쓰는 행동이면 그 기술 ID, 아니면 "". ${SKILL_IDS.map((k) => `${k}=${SKILLS[k].name}`).join(', ')}` },
@@ -67,11 +68,13 @@ const GUIDE_SYSTEM = `너는 1인칭 TRPG의 게임 마스터 안내자다. 방�
 - summary: 지금 무엇이 걸려 있는지, 무엇이 이상한지, 누가 무엇을 원하는지를 2~3문장으로 — 서술을 되풀이하지 말고 긴장과 호기심을 남긴다. 플레이어가 방금 알게 된 것이 있으면("알게 된 것", "🎲 말문·낌새·눈썰미" 기록) 그것이 왜 중요한지, 무엇과 이어지는지를 플레이어 편에서 짚어 준다. 이 세계에 익숙하지 않으면 놓칠 만한 점(이 지명·직함·풍습이 뜻하는 것)을 한마디 귀띔한다.
 - 낌새나 눈에 걸린 것이 기록에 있으면, 선택지 하나는 반드시 그것을 캐는 행동이다 (그 인물에게 캐묻기, 그 자리를 자세히 살피기 — 맞는 기술을 skill에).
 - suggestion: 짧은 떡밥 한마디. 수첩의 목표가 있으면 그쪽으로 흥미를 끌되 명령하지 않는다.
-- choices: 정확히 4개. 가장 중요한 규칙 — 모든 선택지는 "방금 서술의 마지막 장면"에서 플레이어가 바로 이어서 할 수 있는 행동이다.
+- choices: 정확히 4개. 우선순위: ① 맥락 (지금 장면에 이어짐) > ② 다양함 > ③ 성격(kind)·걸린 것(stake). 아래쪽 규칙을 지키려고 위쪽을 깨지 않는다.
+  · 가장 중요한 규칙 — 모든 선택지는 "방금 서술의 마지막 장면"에서 플레이어가 바로 이어서 할 수 있는 행동이다. 선택지마다 hook(그 장면의 무엇에 반응하는가)을 먼저 정한다 — 마지막 장면에 실제로 나온 것을 짚을 수 없는 선택지는 버리고 다시 쓴다.
+  · 다양함은 "서로 다른 화제"가 아니라 "같은 순간에 대한 서로 다른 대응"이다 — 말로 받아치기 · 몸으로 움직이기 · 숨은 것을 살피기 · 위험을 걸기 · 관계를 흔들기처럼 방법과 각오가 다르게. 네 hook이 모두 같을 필요는 없지만 모두 지금 장면 안의 것이다.
   · 마지막 장면에 걸린 것(누군가 대답을 기다림, 내민 물건, 막 일어난 일, 방금 한 말)에 직접 반응하는 선택지가 적어도 3개.
   · 그 장면에 실제로 있는 사람·물건·장소만 짚는다. 이 장소에 없는 인물, 아직 모르는 정보, 갑자기 다른 장소로 튀는 행동은 쓰지 않는다.
   · 플레이어가 방금 한 행동의 결과를 이어받는다 (방금 질문했으면 대답을 받아치거나 캐묻는 쪽, 방금 거절당했으면 다시 설득·물러서기·다른 수).
-  · 성격은 advance·bond·bold·wild 하나씩 — 단 성격 때문에 맥락을 깨지 않는다. wild도 "이 순간에 할 수 있는 뜻밖의 반응"(대담한 말, 엉뚱한 몸짓, 체면을 살짝 넘는 행동)이지, 맥락 없는 사건이 아니다.
+  · 성격은 advance·bond·bold·wild 하나씩 — 단 성격 때문에 맥락을 깨지 않는다. wild도 "이 순간에 할 수 있는 뜻밖의 반응"(대담한 말, 엉뚱한 몸짓, 체면을 살짝 넘는 행동)이지, 맥락 없는 사건·다른 곳의 일·처음 나오는 인물이 아니다. advance도 지금 장면에서 목표 쪽으로 내딛는 한 걸음이다 (갑자기 다른 임무로 넘어가지 않는다).
   · "주변을 살펴본다", "이야기를 나눈다", "다음 장소로 간다" 같은 밋밋한 말 대신 누구에게·무엇을·어떻게를 구체적으로.
   · bold는 결과가 불확실해 판정이 걸리는 행동, bond는 관계를 움직이는 행동이다. 같은 동사를 되풀이하지 않는다.
   · 자연스러우면 하나쯤 "주인공의 성향"을 시험한다 (억지로 넣지 않는다).
@@ -179,7 +182,7 @@ export function guideMaterials(world: WorldPackage, s: GameState): string {
   const strong = SKILL_IDS.map((k) => ({ k, m: checkModifier(sheet, { kind: 'skill', skill: k }).total })).sort((a, b) => b.m - a.m).slice(0, 5)
     .map((x) => `${x.k}(${SKILLS[x.k].name}) ${x.m >= 0 ? '+' : ''}${x.m}${sheet.skillProficiencies.includes(x.k) ? ' 숙련' : ''}`);
   const pace = pacing(s);
-  return `## 플레이어 캐릭터의 강한 기술\n${strong.join(', ')}\n\n## 수첩의 임무 목표 (플레이어가 아는 것 · → 는 그 목표가 풀리는 곳)\n${gb.quests.join('\n') || '(없음)'}\n\n## 지금 열 수 있는 장면 (선택지의 scene에 쓸 수 있는 ID)\n${gb.scenes.join('\n') || '(없음)'}\n\n## 이야기 흐름 (엔진 확인)\n${pace.line}\n\n## 지난 선택지 (겹치지 않게)\n${pace.previous.join('\n') || '(없음)'}\n\n## 플레이어가 방금 한 행동\n${lastInput(s) || '(없음 — 장면 시작)'}\n\n## 지금 이 자리에 있는 사람 (선택지는 이 사람들만 짚는다)\n${presentCharacters(world, s).map((c) => `- ${displayName(s, c)}${s.party[c.id] ? ' (동료)' : ''}`).join('\n') || '(아무도 없다)'}\n\n## 걸 수 있는 것 (선택지의 stake — 엔진이 그 결과를 적용한다. 네 선택지는 서로 다른 것)\n${stakeOptions(world, s, presentCharacters(world, s)).map((o) => `- ${o.id}: ${o.label} — ${o.note}`).join('\n')}${cardChoiceBlock(world, s)}`;
+  return `## 플레이어 캐릭터의 강한 기술\n${strong.join(', ')}\n\n## 수첩의 임무 목표 (플레이어가 아는 것 · → 는 그 목표가 풀리는 곳)\n${gb.quests.join('\n') || '(없음)'}\n\n## 지금 열 수 있는 장면 (선택지의 scene에 쓸 수 있는 ID)\n${gb.scenes.join('\n') || '(없음)'}\n\n## 이야기 흐름 (엔진 확인)\n${pace.line}\n\n## 지난 선택지 (겹치지 않게)\n${pace.previous.join('\n') || '(없음)'}\n\n## 플레이어가 방금 한 행동\n${lastInput(s) || '(없음 — 장면 시작)'}\n\n## 지금 이 자리에 있는 사람 (선택지는 이 사람들만 짚는다)\n${presentCharacters(world, s).map((c) => `- ${displayName(s, c)}${s.party[c.id] ? ' (동료)' : ''}`).join('\n') || '(아무도 없다)'}\n\n## 걸 수 있는 것 (선택지의 stake — 선택지가 실제로 건드릴 때만. 엔진이 그 결과를 적용한다)\n${stakeOptions(world, s, presentCharacters(world, s), { scene: true }).map((o) => `- ${o.id}: ${o.label} — ${o.note}`).join('\n')}${cardChoiceBlock(world, s)}`;
 }
 
 /** 장르·문체·등급·GM 스타일을 붙인 안내 지침 */
@@ -195,17 +198,17 @@ export const TAIL_MARK = '<<선택지>>';
 export function choiceTailRules(): string {
   return `서술을 마친 뒤 (선택지 꼬리 — 플레이어에게는 서술만 보이고, 이 부분은 엔진이 읽는다):
 - 서술 다음에 빈 줄, 그다음 줄에 ${TAIL_MARK} 만 쓰고, 그 아래에 JSON 객체 하나만 쓴다 (코드 블록 표시 없이). 그 뒤에는 아무것도 쓰지 않는다.
-- JSON 모양: {"summary": "...", "suggestion": "...", "choices": [{"text": "...", "skill": "", "kind": "advance", "scene": "", "stake": "걸 수 있는 것 ID", "option": ""}, ×4], "move": {"text": "...", "location": "ID 또는 빈 글"}}
-- stake (가장 중요): 선택지마다 "걸 수 있는 것" 목록에서 하나를 고른다. 네 선택지의 stake는 서로 달라야 한다 — 맛(말투)만 다르고 같은 결과로 가는 선택지를 만들지 않는다. 선택지 글은 그 stake가 실제로 일어나는 행동이어야 한다 (예: betray면 정말 그 인물을 저버리는 행동).
+- JSON 모양: {"summary": "...", "suggestion": "...", "choices": [{"hook": "마지막 장면의 무엇에 반응하나", "text": "...", "skill": "", "kind": "advance", "scene": "", "stake": "걸 수 있는 것 ID 또는 \"\"", "option": ""}, ×4], "move": {"text": "...", "location": "ID 또는 빈 글"}}
+- stake: 선택지 글이 "걸 수 있는 것" 하나를 실제로 건드리면 그 ID (예: betray면 정말 그 인물을 저버리는 행동). 선택지끼리 같은 것은 피한다 — 말투만 다르고 같은 결과로 가는 선택지를 만들지 않는다. 맞는 것이 없으면 "". stake를 채우려고 지금 장면과 상관없는 행동을 만들지 않는다 (맥락이 먼저다).
 - 이 꼬리는 "GM 안내"다. 아래 안내 지침을 따른다 (summary·suggestion·choices·move의 뜻과 길이).
 ${GUIDE_SYSTEM.split('\n').slice(1).join('\n')}
 - skill은 다음 중 하나 또는 "": ${SKILL_IDS.join(', ')}. kind는 advance·bond·bold·wild 중 하나씩.`;
 }
 
 /** 한 번 호출 턴(v0.118)의 JSON 가운데 선택지 부분의 모양과 뜻 */
-export const CHOICE_TAIL_SCHEMA_TEXT = `"summary": "지금 상황 2~3문장", "suggestion": "GM의 짧은 한마디", "choices": [{"text": "1인칭 행동 한 줄", "skill": "", "kind": "advance|bond|bold|wild", "scene": "", "stake": "걸 수 있는 것 ID", "option": "갈래 카드의 갈림길이면 그 ID"} ×4], "move": {"text": "이동 선택지 한 줄", "location": "이동 가능한 곳 ID 또는 \\"\\""}`;
+export const CHOICE_TAIL_SCHEMA_TEXT = `"summary": "지금 상황 2~3문장", "suggestion": "GM의 짧은 한마디", "choices": [{"hook": "방금 쓴 서술의 마지막 장면에서 이 선택지가 반응하는 것 (사람·말·물건·사건)", "text": "1인칭 행동 한 줄", "skill": "", "kind": "advance|bond|bold|wild", "scene": "", "stake": "걸 수 있는 것 ID 또는 \\"\\"", "option": "갈래 카드의 갈림길이면 그 ID"} ×4], "move": {"text": "이동 선택지 한 줄", "location": "이동 가능한 곳 ID 또는 \\"\\""}`;
 export function guideFieldRules(): string {
-  return `선택지(summary · suggestion · choices · move)는 "GM 안내"다:\n${GUIDE_SYSTEM.split('\n').slice(1).join('\n')}\n- stake (가장 중요): 선택지마다 "걸 수 있는 것" 목록에서 하나 — 네 선택지는 서로 다른 것을 건다. 선택지 글은 그 stake가 실제로 일어나는 행동이어야 한다.\n- skill은 SRD 기술 ID(${SKILL_IDS.join(', ')}) 또는 "".`;
+  return `선택지(summary · suggestion · choices · move)는 "GM 안내"다:\n${GUIDE_SYSTEM.split('\n').slice(1).join('\n')}\n- stake: 선택지 글이 "걸 수 있는 것" 하나를 실제로 건드릴 때만 그 ID, 선택지끼리 겹치지 않게. 맞는 것이 없으면 "" — stake를 채우려고 장면 밖 행동을 만들지 않는다 (맥락이 먼저다).\n- skill은 SRD 기술 ID(${SKILL_IDS.join(', ')}) 또는 "".`;
 }
 
 /** 서술 요청에 선택지 꼬리를 붙인다 (전투·장면 뒤 서술도 안내를 따로 부르지 않게, v0.117) */
@@ -345,7 +348,7 @@ export function guideFromTail(world: WorldPackage, s: GameState, tail: GuideOutp
   debugNote('선택지 — AI가 낸 것 → 화면', {
     '꼬리 읽기': ({ none: `${TAIL_MARK} 표시가 없음 (AI가 선택지를 쓰지 않음)`, ok: '정상', repaired: `고쳐서 읽음 — ${report.error ?? ''}`, salvaged: `JSON이 깨져 선택지 글만 건짐 — ${report.error ?? ''}`, failed: `읽지 못함 — ${report.error ?? ''}` } as const)[report.status],
     ...(report.snippet ? { '꼬리 앞부분': report.snippet } : {}),
-    'AI가 낸 선택지': (Array.isArray(tail?.choices) ? tail!.choices : []).map((c) => (typeof c === 'string' ? c : String(c?.text ?? ''))),
+    'AI가 낸 선택지': (Array.isArray(tail?.choices) ? tail!.choices : []).map((c) => (typeof c === 'string' ? c : `${String(c?.text ?? '')}${c?.hook ? `  ← ${c.hook}` : ''}${c?.stake ? ` [${c.stake}]` : ''}`)),
     'AI가 낸 이동': tail?.move ? `${tail.move.text ?? ''}${tail.move.location ? ` (${tail.move.location})` : ''}` : '(없음)',
     '화면에 보이는 선택지': shown ?? '(엔진 기본 안내로 바뀜 — 아래 까닭)',
     '엔진이 바꾼 것': log.length ? log : '(바꾼 것 없음)',
@@ -366,7 +369,7 @@ export function pacing(s: GameState): { quiet: number; line: string; previous: s
   const last = [...s.log].reverse().find((l) => EVENTFUL.has(l.kind) && l.turn > 0);
   const quiet = Math.max(0, s.turn - (last?.turn ?? 0));
   const line = quiet >= 3
-    ? `⚠ ${quiet}턴째 새로운 일(발견·관계 변화·임무·전투·징조)이 없다 — 이야기가 정체되어 있다. 선택지 중 적어도 두 개는 새 사건을 일으켜라.`
+    ? `⚠ ${quiet}턴째 새로운 일(발견·관계 변화·임무·전투·징조)이 없다 — 이야기가 정체되어 있다. 선택지 중 적어도 두 개는 새 일을 일으켜라 — 단 이 자리의 인물·물건·방금 말에서 비롯되는 일로 (다른 곳의 사건을 끌어오지 않는다).`
     : quiet === 0 ? '방금 무언가 일어났다 — 그 여파를 파고드는 선택지를 넣어라.' : `${quiet}턴째 잔잔하다.`;
   const previous = s.log.filter((l) => l.kind === 'guide' && l.choices?.length).slice(-2).flatMap((l) => l.choices!.map((c) => `- ${c}`));
   return { quiet, line, previous };
