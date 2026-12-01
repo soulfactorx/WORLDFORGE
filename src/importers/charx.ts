@@ -19,6 +19,8 @@ export interface LoreEntry {
   enabled: boolean;
   /** 늘 켜진 항목 (카드의 constant) — 세계의 상식으로 본다 */
   constant?: boolean;
+  /** 로어북이 아니라 카드 본문(설명·성격·상황)으로 만든 항목 (v0.172) */
+  cardBody?: boolean;
 }
 
 export interface NormalizedCard {

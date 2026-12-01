@@ -83,9 +83,10 @@ export function analyzeEntries(card: NormalizedCard): AnalyzedEntry[] {
       const h = /^#{1,6}\s+([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’-]+)/m.exec(replaceMacros(e.content, ''));
       n.latin = h ? h[1]! : '';
     }
-    const kind: EntryKind = looksLikeInstruction(e) ? 'instruction' : looksLikeCharacter(e) ? 'character' : 'world';
+    // 카드 본문은 지시문으로 보고 버리지 않는다 (v0.172): 인물·세계 설정이 가장 많이 적힌 곳이다
+    const kind: EntryKind = !e.cardBody && looksLikeInstruction(e) ? 'instruction' : !e.cardBody && looksLikeCharacter(e) ? 'character' : 'world';
     let choice: EntryChoice = kind === 'instruction' ? 'skip' : kind;
-    let note = kind === 'instruction' ? 'AI 운영 지시·출력 형식으로 보여 제외' : '';
+    let note = kind === 'instruction' ? 'AI 운영 지시·출력 형식으로 보여 제외' : e.cardBody ? '카드 본문 (설명·성격·상황) — 한 인물의 카드면 AI가 인물로 옮긴다' : '';
     if (!e.enabled) { choice = 'skip'; note = '카드에서 꺼져 있는 항목'; }
     if (kind === 'character') {
       const key = (n.latin || n.displayName).toLowerCase();
@@ -101,6 +102,9 @@ export function isWorldCard(card: NormalizedCard, analyzed = analyzeEntries(card
   if (/not the character|simulator|시뮬레이터|롤플레잉 (게임|시뮬)/i.test(card.description)) return true;
   return analyzed.filter((a) => a.kind === 'character').length >= 3;
 }
+
+/** 카드 본문으로 만든 인물의 배경 길이 (보통 인물은 2,400자) */
+export const BODY_BACKGROUND = 4000;
 
 // ---------------------------------------------------------------- 프로필 → 인물 필드
 
@@ -148,7 +152,7 @@ export function profileFields(entry: LoreEntry, name: string, mature: boolean) {
     appearance: cut(appearance || firstLine || '(외형 정보 없음)', 500),
     personality: cut(personality || cut(text, 400), 900),
     speech: cut(speech || '(말투 정보 없음 — 배경을 참고)', 800),
-    background: cut(rest || text, 2400),
+    background: cut(rest || text, entry.cardBody ? BODY_BACKGROUND : 2400),
   };
 }
 
@@ -234,7 +238,8 @@ export function worldCardToEntities(card: NormalizedCard, world: WorldPackage, a
     const e = card.lore[a.index]!;
     let text = replaceMacros(e.content, '');
     if (!opts.mature) text = dropExplicit(text);
-    const pieces = knowledgePieces(text).slice(0, 8);
+    // 카드 본문은 설정이 몽땅 적힌 곳이라 더 길게 옮긴다 (v0.172)
+    const pieces = knowledgePieces(text).slice(0, e.cardBody ? 30 : 8);
     const knowers = !selective || e.constant ? characters : characters.filter((c) => relevantTo(e, text, c, charText.get(c.id)!));
     pieces.forEach((sec, j) => {
       const statement = cut(`${e.name}${sec.heading ? ` — ${sec.heading}` : ''}: ${sec.body.replace(/\s+/g, ' ')}`, 400);

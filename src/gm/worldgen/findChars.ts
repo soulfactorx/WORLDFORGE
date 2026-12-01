@@ -65,7 +65,7 @@ export async function findCharactersAI(
   const items = candidates.map((i) => {
     let t = replaceMacros(lore[i]!.content, '');
     if (!mature) t = dropExplicit(t);
-    return { i, text: `### [항목 ${i}] ${lore[i]!.name}\n${cut(t, 1400)}` };
+    return { i, text: `### [항목 ${i}] ${lore[i]!.name}\n${cut(t, lore[i]!.cardBody ? 6000 : 1400)}` };
   });
   const chunks: typeof items[] = [];
   let cur: typeof items = [], size = 0;

@@ -249,7 +249,7 @@ export function CardWorldPanel({ file, extraFiles, settings, onDone, onCancel, o
           </fieldset>
           <ul className="small">
             <li><b>{b.card.name}</b>{b.card.creator && ` · 제작 ${b.card.creator}`}</li>
-            <li>로어북 {analysis.card.lore.length}항목 (모듈에만 있는 항목 {b.extraLore.length}) → 규칙으로 찾은 인물 {nChar} · 세계 설정 {nWorld} · 제외 {choices.length - nChar - nWorld}
+            <li>로어북 {analysis.card.lore.filter((e) => !e.cardBody).length}항목 (모듈에만 있는 항목 {b.extraLore.length}){analysis.card.lore.some((e) => e.cardBody) ? ' + 카드 본문' : ''} → 규칙으로 찾은 인물 {nChar} · 세계 설정 {nWorld} · 제외 {choices.length - nChar - nWorld}
               {findChars && <span className="muted"> — 카드마다 인물 정보 형식이 달라 규칙이 놓친 인물은 <b>세계를 만들 때 AI가 설정 항목을 읽고 더 찾습니다</b>.</span>}</li>
             <li>이미지 {b.assets.length.toLocaleString()}장 ({mb(b.assets.reduce((s, a) => s + a.size, 0))}){b.cover ? ' + 표지' : ''}</li>
             <li>스크립트 데이터 표 {luaKeys.length}개{luaKeys.length > 0 && <span className="muted"> ({luaKeys.slice(0, 8).join(', ')}{luaKeys.length > 8 ? ' …' : ''})</span>}</li>
