@@ -12,6 +12,7 @@ import { displayName } from '../engine/names';
 import { josa } from '../engine/text/josa';
 import { relationshipEvents } from './relationship';
 import { availableEncounters } from './combat';
+import { encounterDifficulty, monsterTable } from '../engine/combat/monsters';
 import { currencyName } from './economy';
 
 /** 몸을 쓰는 판정 (다칠 수 있다) */
@@ -69,7 +70,10 @@ export function failForwardOf(world: WorldPackage, s: GameState, rng: Rng, ctx: 
     return { kind: 'hurt', line: `일이 틀어지며 다쳤다 (HP −${n})`, events: [{ type: 'hp_changed', delta: -n, reason: '판정 실패' }] };
   });
   // 실패가 소란을 부른다: 이 장소에 일어날 수 있는 조우가 있으면 (전투를 드물게 쓰는 장르·초반 세 턴은 빼고)
-  const encs = s.turn > 3 && genreProfile(world).combat !== 'rare' ? availableEncounters(world, s) : [];
+  // v0.173: 판정 한 번 실패로 이길 수 없는 싸움(치명적 난이도)에 끌려 들어가지 않게, 크게 다쳤으면 기습도 없다
+  const levels = [s.player.sheet.level, ...Object.keys(s.party).map(() => s.player.sheet.level)];
+  const winnable = (e: ReturnType<typeof availableEncounters>[number]) => encounterDifficulty(e.enemies.map((x) => x.monsterId), levels, monsterTable(world)).difficulty !== 'deadly';
+  const encs = s.turn > 3 && genreProfile(world).combat !== 'rare' && s.player.sheet.hp > s.player.sheet.maxHp / 2 ? availableEncounters(world, s).filter(winnable) : [];
   if (encs.length && rng.next() < 0.5) options.push(() => {
     const e = pick(rng, encs);
     return { kind: 'ambush', line: `실패가 소란을 불렀다 — ${e.name}`, events: [], encounterId: e.id };
