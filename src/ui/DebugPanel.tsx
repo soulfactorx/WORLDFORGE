@@ -21,7 +21,7 @@ export function DebugToggle() {
   );
 }
 
-const fmtTime = (t: number) => new Date(t).toLocaleTimeString();
+const fmtTime = (t: number) => new Date(t).toLocaleTimeString('ko-KR');
 const KIND_ICON: Record<DebugEntry['kind'], string> = { turn: '▶', combat: '⚔', scene: '🎭', items: '🎒', other: '✦' };
 const roleName = (r: string) => ROLE_LABEL[r as Role] ?? r;
 const size = (s: string) => (s.length > 1024 ? `${(s.length / 1024).toFixed(1)}K자` : `${s.length}자`);

@@ -27,7 +27,7 @@ export function DraftMerge({ base, draft, origin, draftAt, onApply, onClose, app
     <div className="dialog draft-merge" role="dialog" aria-label="초안 합치기">
       <div className="row"><b>🔀 초안 합치기</b><span className="spacer" /><button type="button" onClick={onClose}>닫기</button></div>
       <p className="small muted">
-        저장하지 않은 초안{draftAt ? ` (${new Date(draftAt).toLocaleString()})` : ''}에서 가져올 것을 고르세요. <b>초안에서 새로 만들거나 고친 것</b>은 기본으로 가져오고, 저장본에서도 고친 것(<b>둘 다 고침</b>)은 기본으로 저장본을 그대로 둡니다 — 초안 쪽으로 바꾸려면 체크하세요.{origin ? ' 초안이 손대지 않은 것은 목록에 없습니다 (저장본의 새 내용을 되돌리지 않게).' : ''}{' '}
+        저장하지 않은 초안{draftAt ? ` (${new Date(draftAt).toLocaleString('ko-KR')})` : ''}에서 가져올 것을 고르세요. <b>초안에서 새로 만들거나 고친 것</b>은 기본으로 가져오고, 저장본에서도 고친 것(<b>둘 다 고침</b>)은 기본으로 저장본을 그대로 둡니다 — 초안 쪽으로 바꾸려면 체크하세요.{origin ? ' 초안이 손대지 않은 것은 목록에 없습니다 (저장본의 새 내용을 되돌리지 않게).' : ''}{' '}
         저장본에만 있는 것은 그대로 남습니다. 합친 뒤 <b>저장</b>을 눌러야 반영됩니다.
       </p>
       {!items.length ? <p className="small">저장본과 다른 곳이 없습니다 — 이 초안은 지워도 잃는 것이 없습니다.</p> : (

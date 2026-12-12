@@ -307,7 +307,7 @@ export function WorldEditor({ initial, onDone, settings: baseSettings, draftNote
       </div>
       {olderDraft && (
         <div className="draft-banner small" role="status">
-          <span>✎ 이 세계에 <b>저장하지 않은 초안</b>이 있습니다 ({new Date(olderDraft.savedAt).toLocaleString()}).</span>
+          <span>✎ 이 세계에 <b>저장하지 않은 초안</b>이 있습니다 ({new Date(olderDraft.savedAt).toLocaleString('ko-KR')}).</span>
           <span className="row">
             <button type="button" className="small primary" onClick={() => { if (dirty && !confirm('지금 편집한 내용 대신 초안으로 바꿀까요? (지금 내용을 살리려면 「골라서 합치기」를 쓰세요)')) return; void deleteEditorDraft(keyRef.current); keyRef.current = olderDraft.id; setW(olderDraft.world); if (olderDraft.notes) setNotes(olderDraft.notes); setOlderDraft(null); setStatus('초안을 불러왔습니다. 저장을 눌러야 반영됩니다.'); }}>초안으로 바꾸기</button>
             <button type="button" className="small" onClick={() => setMerging(true)} title="초안에서 가져올 것을 항목마다 고른다">🔀 골라서 합치기</button>
@@ -366,7 +366,7 @@ export function WorldEditor({ initial, onDone, settings: baseSettings, draftNote
             {sourcesOf(w).map((s) => (
               <li key={s.hash}>
                 <span><b>{s.name}</b>{s.creator && <span className="muted"> · 제작 {s.creator}</span>}
-                  <br /><span className="small muted">{s.fileName ?? '(파일 이름 기록 없음)'}{s.format ? ` · ${s.format.toUpperCase()}` : ''}{s.importedAt ? ` · ${new Date(s.importedAt).toLocaleDateString()}` : ''} · 지문 {s.hash.slice(0, 10)}…
+                  <br /><span className="small muted">{s.fileName ?? '(파일 이름 기록 없음)'}{s.format ? ` · ${s.format.toUpperCase()}` : ''}{s.importedAt ? ` · ${new Date(s.importedAt).toLocaleDateString('ko-KR')}` : ''} · 지문 {s.hash.slice(0, 10)}…
                   {' · '}{s.via === 'world' ? '이 카드로 세계 전체를 만듦' : `인물 ${s.ids?.characters.length ?? 0} · 지식 ${s.ids?.claims.length ?? 0} · 이미지 ${s.ids?.assets.length ?? 0}`}</span></span>
                 <SourceLicense src={s} onChange={(license) => { const next = setLicense(w, s.hash, license); setW(next); setStatus(license ? `${josa(`「${s.name}」`, '을/를')} ${josa(license.spdx, '으로/로')} 표시했습니다.${w.manifest.private && !next.manifest.private ? ' 개인용 잠금이 풀렸습니다.' : ''} 저장해야 확정됩니다.` : `${josa(`「${s.name}」`, '을/를')} 개인용(라이선스 모름)으로 되돌렸습니다.`); }} />
                 {s.via === 'import' && (
@@ -537,8 +537,8 @@ export function WorldEditor({ initial, onDone, settings: baseSettings, draftNote
           // 카드 이미지 (v0.52): 이 세계의 이미지로 저장한다 — 진행률은 가져오기 창의 추가 버튼 위에 (v0.61)
           let stored = 0;
           if (r.images?.length) {
-            progress(`이미지 저장 중… 0/${r.images.length.toLocaleString()}`);
-            const res = await storeAssets(w.manifest.id, r.images, (d, t) => progress(`이미지 저장 중… ${d.toLocaleString()}/${t.toLocaleString()}`));
+            progress(`이미지 저장 중… 0/${r.images.length.toLocaleString('ko-KR')}`);
+            const res = await storeAssets(w.manifest.id, r.images, (d, t) => progress(`이미지 저장 중… ${d.toLocaleString('ko-KR')}/${t.toLocaleString('ko-KR')}`));
             stored = res.stored;
           }
           const newAssets = (r.assets ?? []).filter((a) => !(w.assets ?? []).some((x) => x.id === a.id));
@@ -552,7 +552,7 @@ export function WorldEditor({ initial, onDone, settings: baseSettings, draftNote
           const manifest = { ...recorded, private: { ...(named.private ?? { note: PRIVATE_NOTE }), source: names.join(' · ') || (r.cardName ?? '캐릭터 카드'), ...(named.private?.cardHash ? {} : r.source ? { cardHash: r.source.hash } : {}) } };
           set({ manifest, characters: [...w.characters, ...r.characters], facts: [...w.facts, ...r.facts], claims: [...w.claims, ...r.claims], beliefs: [...w.beliefs, ...r.beliefs], ...(newAssets.length ? { assets: [...(w.assets ?? []), ...newAssets] } : {}) });
           setImporting(false);
-          const imgNote = stored ? ` · 이미지 ${stored.toLocaleString()}장 (인물에 붙은 것 ${newAssets.filter((a) => a.characterId).length}장)` : '';
+          const imgNote = stored ? ` · 이미지 ${stored.toLocaleString('ko-KR')}장 (인물에 붙은 것 ${newAssets.filter((a) => a.characterId).length}장)` : '';
           setStatus(r.characters.length === 1
             ? `${josa(r.characters[0]!.name, '을/를')} 추가했습니다 — 지식 ${r.claims.length}개${imgNote}. 인물 목록 맨 아래에서 확인하세요. 저장을 눌러야 반영됩니다.`
             : `인물 ${r.characters.length}명과 지식 ${r.claims.length}개를 추가했습니다${imgNote}. 인물 목록 맨 아래에서 확인하세요. 저장을 눌러야 반영됩니다.`);

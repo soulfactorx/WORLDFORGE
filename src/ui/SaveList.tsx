@@ -87,7 +87,7 @@ export function SaveList({ onOpen, onEdit, onGenerate, onWizard, onCard, onUserA
     if (!world) return;
     const id = crypto.randomUUID();
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-    await db.saves.add({ id, name: `${character.name} · ${world.manifest.name} — ${new Date().toLocaleString()}`, packageId: world.manifest.id, packageVersion: world.manifest.version, createdAt: Date.now(), updatedAt: Date.now() });
+    await db.saves.add({ id, name: `${character.name} · ${world.manifest.name} — ${new Date().toLocaleString('ko-KR')}`, packageId: world.manifest.id, packageVersion: world.manifest.version, createdAt: Date.now(), updatedAt: Date.now() });
     const start = world.starts?.find((x) => x.id === startId) ? startId : world.starts?.[0]?.id;
     const events = startEvents(world, character, seed, start);
     // 게임 난이도 (v0.90): 보통이 아니면 시작할 때 기록한다 (플레이 중에도 바꿀 수 있다)
@@ -137,7 +137,7 @@ export function SaveList({ onOpen, onEdit, onGenerate, onWizard, onCard, onUserA
 
   const saveRow = (s: NonNullable<typeof saves>[number], withWorld: boolean) => (
     <li key={s.id}>
-      <span className="grow">{s.name}<br /><span className="muted small">{withWorld && nameOf.get(s.packageId) ? `${nameOf.get(s.packageId)} · ` : ''}{new Date(s.updatedAt).toLocaleString()}</span></span>
+      <span className="grow">{s.name}<br /><span className="muted small">{withWorld && nameOf.get(s.packageId) ? `${nameOf.get(s.packageId)} · ` : ''}{new Date(s.updatedAt).toLocaleString('ko-KR')}</span></span>
       <span className="row nowrap">
         <button className="primary" onClick={() => open(s.id, s.packageId)}>이어하기</button>
         <Menu label="⋯" title="더 보기">
@@ -204,8 +204,8 @@ export function SaveList({ onOpen, onEdit, onGenerate, onWizard, onCard, onUserA
     <section className="panel home">
       <nav className="tabs home-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'play'} className={tab === 'play' ? 'on' : ''} onClick={() => setTab('play')}>▶ 플레이</button>
-        <button role="tab" aria-selected={tab === 'worlds'} className={tab === 'worlds' ? 'on' : ''} onClick={() => setTab('worlds')}>🌍 세계관 <span className="count">{packages?.length ?? 0}</span></button>
-        <button role="tab" aria-selected={tab === 'saves'} className={tab === 'saves' ? 'on' : ''} onClick={() => setTab('saves')}>💾 세이브 <span className="count">{saves?.length ?? 0}</span></button>
+        <button role="tab" aria-selected={tab === 'worlds'} className={tab === 'worlds' ? 'on' : ''} onClick={() => setTab('worlds')}>🌍 세계관 {packages && <span className="count">{packages.length}</span>}</button>
+        <button role="tab" aria-selected={tab === 'saves'} className={tab === 'saves' ? 'on' : ''} onClick={() => setTab('saves')}>💾 세이브 {saves && <span className="count">{saves.length}</span>}</button>
       </nav>
 
       {message && (
@@ -235,7 +235,8 @@ export function SaveList({ onOpen, onEdit, onGenerate, onWizard, onCard, onUserA
             </>
           )}
           <h2>새 게임</h2>
-          <div className="new-game">
+          {/* v0.173: 세계 목록을 불러오기 전에 빈 목록·꺼진 시작 버튼이 잠깐 보이던 것 */}
+          {!packages ? <p className="muted small">세계관을 불러오는 중…</p> : <div className="new-game">
             <label>세계관
               <select value={selected ? packageKey(selected.world) : ''} onChange={(e) => setSelectedKey(e.target.value)}>
                 {worldsToPlay?.map((p) => (
@@ -269,7 +270,7 @@ export function SaveList({ onOpen, onEdit, onGenerate, onWizard, onCard, onUserA
               <button className="primary" disabled={!playable} onClick={() => { if (world?.manifest.contentRating !== 'mature' || confirmAdult()) setCreating(true); }}>주인공 만들고 시작</button>
               <span className="small muted">당신은 이 세계에 대해 아무것도 모른 채 깨어납니다.</span>
             </div>
-          </div>
+          </div>}
         </>
       )}
 

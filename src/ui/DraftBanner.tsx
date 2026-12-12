@@ -15,7 +15,7 @@ import { DraftMerge } from './DraftMerge';
 const ago = (t?: number) => {
   if (!t) return '';
   const m = Math.round((Date.now() - t) / 60000);
-  return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : new Date(t).toLocaleDateString();
+  return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : new Date(t).toLocaleDateString('ko-KR');
 };
 
 interface Saved { world: WorldPackage; at: number }

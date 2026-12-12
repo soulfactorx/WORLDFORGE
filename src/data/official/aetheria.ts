@@ -1041,7 +1041,7 @@ export const aetheriaWorld: WorldPackage = {
     art('soldier-m', 10, { characterId: 'npc/valter' }, '장군'),
     art('elder-m', 11, { characterId: 'npc/morg' }, '노인'),
     art('villain-m', 12, { characterId: 'npc/raven' }, '악당'),
-    art('mountain', 13, { locationId: 'loc/star-hill' }, '언덕'),
+    art('ruins', 13, { locationId: 'loc/star-hill' }, '선돌 언덕'),
     art('town', 14, { locationId: 'loc/vellos-gate' }, '도시'),
     art('tavern', 15, { locationId: 'loc/vellos-guild' }, '주점'),
     art('town', 16, { locationId: 'loc/vellos-market' }, '시장'),
