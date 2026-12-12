@@ -1,3 +1,4 @@
+import { josa } from '../engine/text/josa';
 import { useState } from 'react';
 import type { WorldPackage } from '../engine/schema';
 import { sourcesOf } from '../engine/sources';
@@ -80,7 +81,7 @@ export function MoveInPanel({ onDone, onClose }: { onDone: (world: WorldPackage)
     setBusy(true);
     try {
       const r = await importMove(move, list, '', (m, d, t) => setStatus(`${m}${d !== undefined ? ` ${d}/${t}` : ''}`), pass || undefined);
-      setStatus(`✓ "${r.world.manifest.name}"을(를) 받았습니다 — 이미지 ${r.images}장, 세이브 ${r.saves}개. 세이브 목록에서 이어하기를 누르세요.`);
+      setStatus(`✓ ${josa(`"${r.world.manifest.name}"`, '을/를')} 받았습니다 — 이미지 ${r.images}장, 세이브 ${r.saves}개. 세이브 목록에서 이어하기를 누르세요.`);
       onDone(r.world);
     } catch (e) { setStatus(`❌ ${(e as Error).message}`); } finally { setBusy(false); }
   }

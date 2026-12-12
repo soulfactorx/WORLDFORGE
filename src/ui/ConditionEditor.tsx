@@ -1,3 +1,4 @@
+import { josa } from '../engine/text/josa';
 import { worldVars } from '../engine/vars';
 import { phasesOf } from '../engine/phase';
 import { traitsFor } from '../engine/traits';
@@ -104,7 +105,7 @@ export function describeCondition(c: Condition, w: WorldPackage): string {
     case 'money': return `돈 ${x.money} 이상`;
     case 'defeated': return `${monsterTable(w)[x.defeated as string]?.name ?? x.defeated} ${x.n ?? 1}마리 처치`;
     case 'npcAlive': return `${name(w.characters, x.npcAlive as string)} 생존`;
-    case 'npcAt': return `${name(w.characters, x.npcAt as string)}이(가) ${name(w.locations, x.at as string)}에`;
+    case 'npcAt': return `${josa(name(w.characters, x.npcAt as string), '이/가')} ${name(w.locations, x.at as string)}에`;
     case 'trait': { const t = traitsFor(w).find((y) => y.id === x.trait); return `성향 ${t ? `${t.name}(${t.low}↔${t.high})` : String(x.trait)}${x.gte !== undefined ? ` ≥ ${x.gte}` : ''}${x.lte !== undefined ? ` ≤ ${x.lte}` : ''}`; }
     case 'phase': return `국면이 ${name(phasesOf(w), x.phase as string)}`;
     case 'questStage': { const q = w.quests?.find((y) => y.id === x.questStage); return `${q?.name ?? x.questStage} — ${(x.is as number) + 1}단계 진행 중${q?.stages[x.is as number] ? ` (${q.stages[x.is as number]!.objective.slice(0, 20)})` : ''}`; }

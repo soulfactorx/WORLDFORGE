@@ -5,6 +5,7 @@
  *  - 표지 이미지처럼 앞에 데이터가 붙은 zip은 오프셋 차이를 보정하고,
  *  - 압축하지 않은(STORE) 항목은 Blob.slice로 복사 없이 넘긴다.
  */
+import { josa } from '../engine/text/josa';
 import { inflateSync } from 'fflate';
 
 export interface ZipEntry {
@@ -117,7 +118,7 @@ export class BlobZip {
   }
 
   async readBytes(e: ZipEntry, maxBytes = 512 * 1024 * 1024): Promise<Uint8Array> {
-    if (e.size > maxBytes) throw new Error(`${e.name}이(가) 너무 큽니다 (${Math.round(e.size / 1048576)}MB)`);
+    if (e.size > maxBytes) throw new Error(`${josa(e.name, '이/가')} 너무 큽니다 (${Math.round(e.size / 1048576)}MB)`);
     return this.readBytesFrom(e, await this.dataStart(e));
   }
 

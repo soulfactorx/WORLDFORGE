@@ -1,3 +1,4 @@
+import { josa } from '../engine/text/josa';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { STOCK_ART, stockDataUrl } from '../data/stockart';
@@ -87,7 +88,7 @@ export function UserArtManager({ onClose }: { onClose: () => void }) {
                 <select value={a.kind} onChange={(e) => updateUserArt(a.id, { kind: e.target.value as UserArt['kind'] })}>{KIND.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 {a.kind === 'character' && <select value={a.gender ?? ''} onChange={(e) => updateUserArt(a.id, { gender: (e.target.value || undefined) as UserArt['gender'] })}>{GENDER.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
                 <input defaultValue={a.tags.join(', ')} title="태그 (쉼표로 구분)" placeholder="태그" onBlur={(e) => updateUserArt(a.id, { tags: splitTags(e.target.value) })} />
-                <button type="button" className="small" onClick={() => confirm(`"${a.label}"을(를) 지울까요? 이 그림을 쓰던 세계에서는 빈 칸으로 보입니다.`) && deleteUserArt(a.id)}>삭제</button>
+                <button type="button" className="small" onClick={() => confirm(`${josa(`"${a.label}"`, '을/를')} 지울까요? 이 그림을 쓰던 세계에서는 빈 칸으로 보입니다.`) && deleteUserArt(a.id)}>삭제</button>
               </figcaption>
             </figure>
           ))}

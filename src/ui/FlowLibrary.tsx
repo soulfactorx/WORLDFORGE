@@ -1,6 +1,7 @@
 /**
  * 흐름도 ＋ 「만계서고에서」 (v0.158): 내 에셋·다른 세계의 것을 골라 복사해 붙인다 (고른 상자 다음에 이어 붙이기).
  */
+import { josa } from '../engine/text/josa';
 import { useEffect, useMemo, useState } from 'react';
 import { BORROW_LABEL, type BorrowKind, catalogOf, dependencies } from '../engine/borrow';
 import type { Condition, WorldPackage } from '../engine/schema';
@@ -57,7 +58,7 @@ export function FlowLibrary({ w, kind: kind0, after, afterName, onApply, onClose
         await storeAssets(w.manifest.id, r.copies.map((c) => ({ id: c.toId, read: async () => { const b = await assetBlob(c.fromPkg, c.fromId); if (!b) throw new Error('없음'); return b; } })), (d, t) => setBusy(`그림 복사 중… ${d}/${t}`));
       }
       const n = Object.values(r.added).reduce((a, b) => a + (b ?? 0), 0);
-      onApply(r.world, `🌌 「${r.newName ?? chosen.e.name}」을(를) ${chosen.s.mine ? '내 에셋' : `「${chosen.s.world.manifest.name}」`}에서 가져왔습니다${n > 1 ? ` (딸린 것 포함 ${n}개)` : ''}${after && afterName ? ` — 「${afterName}」 다음에 이었습니다` : ''}.${r.notes.length ? ` ${r.notes.slice(0, 2).join(' ')}` : ''}`, r.newKey);
+      onApply(r.world, `🌌 ${josa(`「${r.newName ?? chosen.e.name}」`, '을/를')} ${chosen.s.mine ? '내 에셋' : `「${chosen.s.world.manifest.name}」`}에서 가져왔습니다${n > 1 ? ` (딸린 것 포함 ${n}개)` : ''}${after && afterName ? ` — 「${afterName}」 다음에 이었습니다` : ''}.${r.notes.length ? ` ${r.notes.slice(0, 2).join(' ')}` : ''}`, r.newKey);
     } catch (e) { setBusy(`❌ ${(e as Error).message}`); }
   }
 
@@ -75,7 +76,7 @@ export function FlowLibrary({ w, kind: kind0, after, afterName, onApply, onClose
         </div>
         <input type="search" placeholder="🔍 이름·설명으로 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
         {hidden > 0 && <p className="small muted">성인 등급 세계 {hidden}곳은 이 세계로 가져올 수 없어 숨겼습니다.</p>}
-        {!srcs ? <p className="small muted">불러오는 중…</p> : !rows.length ? <p className="small muted">찾는 {BORROW_LABEL[kind]}이(가) 없습니다.{(srcs ?? []).some((s) => s.mine) ? '' : ' 흐름도 상자의 「⭐ 에셋으로 보관」으로 내 에셋을 모아 보세요.'}</p> : (
+        {!srcs ? <p className="small muted">불러오는 중…</p> : !rows.length ? <p className="small muted">찾는 {josa(BORROW_LABEL[kind], '이/가')} 없습니다.{(srcs ?? []).some((s) => s.mine) ? '' : ' 흐름도 상자의 「⭐ 에셋으로 보관」으로 내 에셋을 모아 보세요.'}</p> : (
           <ul className="flow-lib-list">
             {rows.slice(0, LIMIT).map(({ s, e }) => {
               const on = pick?.src === s.world.manifest.id && pick.id === e.id;

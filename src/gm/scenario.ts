@@ -1,3 +1,4 @@
+import { josa } from '../engine/text/josa';
 import { levelCapOf } from '../engine/genre';
 import { rewardXp } from '../engine/character/progression';
 import { newTitles } from '../engine/renown';
@@ -134,7 +135,7 @@ export function scenarioEvents(world: WorldPackage, state: GameState, opts: Enco
     if (npc && st.approached === undefined && mode !== 'none' && !s.combat && !s.deadNpcs.includes(npc.id) && !s.party[npc.id] && npcLocationOf(s, npc) !== s.player.locationId) {
       const nm = knowsName(s, npc.id) ? npc.name : epithetOf(npc);
       push(mode === 'visit'
-        ? { type: 'npc_approached', beatId: b.id, npcId: npc.id, mode, to: s.player.locationId, stay: BEAT_TURNS + 1, text: `👤 ${nm}이(가) 당신을 찾아왔다.` }
+        ? { type: 'npc_approached', beatId: b.id, npcId: npc.id, mode, to: s.player.locationId, stay: BEAT_TURNS + 1, text: `👤 ${josa(nm, '이/가')} 당신을 찾아왔다.` }
         : { type: 'npc_approached', beatId: b.id, npcId: npc.id, mode, stay: 0, text: `✉ ${nm}에게서 전갈이 왔다: ${b.message ?? '만나서 할 이야기가 있다고 한다.'}` });
       continue;
     }

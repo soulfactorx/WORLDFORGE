@@ -6,6 +6,7 @@
  * - openQuestions: "궁금한 것" — 아직 확인되지 않은 알게 된 것
  * - recap: 이어하기 "지난 이야기"
  */
+import { josa } from './text/josa';
 import { CLASS_KITS, kitCards } from './combat/cards';
 import { ALL_CARDS } from './combat/combat';
 import { subclassCards, subclassFeatures, pendingChoices } from './character/build';
@@ -89,7 +90,7 @@ export function todoThree(world: WorldPackage, state: GameState): Todo {
     const best = met.map((c) => ({ c: c!, st: stageFor(world, state.relationships, c!.id), aff: state.relationships[c!.id]?.affinity ?? 0 }))
       .filter((x) => !HOSTILE_STAGES.includes(x.st) && x.st !== '연인' && x.st !== '절친')
       .sort((a, b) => b.aff - a.aff)[0];
-    if (best) bond = `${displayName(state, best.c)}와(과) 더 가까워질 수 있다 (지금: ${best.st})`;
+    if (best) bond = `${josa(displayName(state, best.c), '과/와')} 더 가까워질 수 있다 (지금: ${best.st})`;
   }
   return { ...(main ? { main } : {}), ...(side ? { side } : {}), ...(bond ? { bond } : {}) };
 }

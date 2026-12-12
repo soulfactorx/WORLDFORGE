@@ -368,7 +368,7 @@ export function WorldEditor({ initial, onDone, settings: baseSettings, draftNote
                 <span><b>{s.name}</b>{s.creator && <span className="muted"> · 제작 {s.creator}</span>}
                   <br /><span className="small muted">{s.fileName ?? '(파일 이름 기록 없음)'}{s.format ? ` · ${s.format.toUpperCase()}` : ''}{s.importedAt ? ` · ${new Date(s.importedAt).toLocaleDateString()}` : ''} · 지문 {s.hash.slice(0, 10)}…
                   {' · '}{s.via === 'world' ? '이 카드로 세계 전체를 만듦' : `인물 ${s.ids?.characters.length ?? 0} · 지식 ${s.ids?.claims.length ?? 0} · 이미지 ${s.ids?.assets.length ?? 0}`}</span></span>
-                <SourceLicense src={s} onChange={(license) => { const next = setLicense(w, s.hash, license); setW(next); setStatus(license ? `「${s.name}」을(를) ${license.spdx}(으)로 표시했습니다.${w.manifest.private && !next.manifest.private ? ' 개인용 잠금이 풀렸습니다.' : ''} 저장해야 확정됩니다.` : `「${s.name}」을(를) 개인용(라이선스 모름)으로 되돌렸습니다.`); }} />
+                <SourceLicense src={s} onChange={(license) => { const next = setLicense(w, s.hash, license); setW(next); setStatus(license ? `${josa(`「${s.name}」`, '을/를')} ${josa(license.spdx, '으로/로')} 표시했습니다.${w.manifest.private && !next.manifest.private ? ' 개인용 잠금이 풀렸습니다.' : ''} 저장해야 확정됩니다.` : `${josa(`「${s.name}」`, '을/를')} 개인용(라이선스 모름)으로 되돌렸습니다.`); }} />
                 {s.via === 'import' && (
                   <button type="button" className="small" onClick={() => {
                     if (!confirm(`"${s.name}"에서 온 인물 ${s.ids?.characters.length ?? 0}명·지식 ${s.ids?.claims.length ?? 0}개·이미지 ${s.ids?.assets.length ?? 0}장을 이 세계에서 뺄까요? 이 인물을 쓰는 임무·장면 자리는 비워집니다. 저장해야 확정됩니다.`)) return;
@@ -377,7 +377,7 @@ export function WorldEditor({ initial, onDone, settings: baseSettings, draftNote
                       const unlocked = !!w.manifest.private && !r.world.manifest.private;
                       setW(r.world);
                       setPruneOnSave((p) => [...p, ...(s.ids?.assets ?? [])]);
-                      setStatus(`"${s.name}"을(를) 뺐습니다 — 인물 ${w.characters.length - r.world.characters.length} · 지식 ${w.claims.length - r.world.claims.length} · 이미지 ${(w.assets?.length ?? 0) - (r.world.assets?.length ?? 0)}${s.ids?.others?.length ? ` · 그 밖 ${s.ids.others.length}` : ''}.${unlocked ? ' 남은 개인용 출처가 없어 잠금을 풀었습니다.' : ''} 저장해야 확정되고, 이미지 파일도 그때 지워집니다.`);
+                      setStatus(`${josa(`"${s.name}"`, '을/를')} 뺐습니다 — 인물 ${w.characters.length - r.world.characters.length} · 지식 ${w.claims.length - r.world.claims.length} · 이미지 ${(w.assets?.length ?? 0) - (r.world.assets?.length ?? 0)}${s.ids?.others?.length ? ` · 그 밖 ${s.ids.others.length}` : ''}.${unlocked ? ' 남은 개인용 출처가 없어 잠금을 풀었습니다.' : ''} 저장해야 확정되고, 이미지 파일도 그때 지워집니다.`);
                     } catch (e) { setStatus(`❌ ${(e as Error).message}`); }
                   }}>이 카드 빼기</button>
                 )}

@@ -2,6 +2,7 @@
  * 세계관 패키지 검사기 (설계서 PART 5.2-8 Package Builder, 설계 리뷰 5.2절 패키지 린터).
  * 오류(error)가 하나라도 있으면 플레이할 수 없다. 경고(warning)는 제작자에게 알리기만 한다.
  */
+import { josa } from '../text/josa';
 import { TENSION } from '../vars';
 import { parseStake } from '../stakes';
 import { SKILLS } from '../character/rules';
@@ -263,7 +264,7 @@ export function validateWorld(input: unknown): Issue[] {
     const ids = (e.enemies ?? []).map((x) => x.monsterId).filter((id) => MT[id]);
     if (ids.length) {
       const d = encounterDifficulty(ids, [1, 1], monsterTable(w as WorldPackage));
-      if (d.difficulty === 'deadly') warn(p, `"${e.name}"은(는) 1레벨 2인 일행에게 치명적인 조우입니다 (적 경험치 ${d.xp} > 예산 ${d.budget[2]}). 레벨이 오른 뒤에 일어나도록 조건을 걸거나 적을 줄이세요.`);
+      if (d.difficulty === 'deadly') warn(p, `${josa(`"${e.name}"`, '은/는')} 1레벨 2인 일행에게 치명적인 조우입니다 (적 경험치 ${d.xp} > 예산 ${d.budget[2]}). 레벨이 오른 뒤에 일어나도록 조건을 걸거나 적을 줄이세요.`);
     }
   });
 
@@ -633,7 +634,7 @@ export function validateWorld(input: unknown): Issue[] {
       if (o.stake) {
         const st = parseStake(o.stake);
         if (!st) err(`${q}.stake`, '걸린 것의 모양: escalate · defuse · side:세력ID · bond:인물ID · betray:인물ID · expose:명제ID · theme:수치ID:+ / - · thread:카드ID');
-        else if ((st.kind === 'side' && !factionIds.has(st.ref!)) || ((st.kind === 'bond' || st.kind === 'betray') && !charIds.has(st.ref!)) || (st.kind === 'expose' && !claimIds.has(st.ref!)) || (st.kind === 'theme' && !varIds.has(st.ref!)) || (st.kind === 'thread' && !storyletIds.has(st.ref!))) err(`${q}.stake`, `"${o.stake}"이(가) 가리키는 것이 없습니다.`);
+        else if ((st.kind === 'side' && !factionIds.has(st.ref!)) || ((st.kind === 'bond' || st.kind === 'betray') && !charIds.has(st.ref!)) || (st.kind === 'expose' && !claimIds.has(st.ref!)) || (st.kind === 'theme' && !varIds.has(st.ref!)) || (st.kind === 'thread' && !storyletIds.has(st.ref!))) err(`${q}.stake`, `${josa(`"${o.stake}"`, '이/가')} 가리키는 것이 없습니다.`);
         else if (stakes.has(o.stake)) warn(`${q}.stake`, '같은 카드의 다른 갈림길과 같은 것을 겁니다 — 갈림길마다 다른 방향을 권장합니다.');
         stakes.add(o.stake);
       }

@@ -7,6 +7,7 @@
  * - 개인용 세계(다른 사람의 카드로 만든 세계)의 것을 가져오면 대상 세계도 개인용이 되고, 출처 카드가 함께 기록된다
  *   (기기 간 이동 때 그 원본 카드 파일이 필요하다).
  */
+import { josa } from './text/josa';
 import { STD_ITEMS } from '../data/items';
 import { classesFor } from './classes';
 import type { AssetMeta, Character, Claim, Fact, Rewards, SceneDef, WorldPackage } from './schema';
@@ -173,7 +174,7 @@ export function borrow(target: WorldPackage, source: WorldPackage, picksIn: Borr
   let picks = picksIn;
   const o = { withKnowledge: true, withImages: true, withFaction: true, ...opts };
   if (source.manifest.contentRating === 'mature' && target.manifest.contentRating !== 'mature') {
-    throw new Error(`"${source.manifest.name}"은(는) 성인 등급 세계라 성인 등급 세계로만 가져올 수 있습니다.`);
+    throw new Error(`${josa(`"${source.manifest.name}"`, '은/는')} 성인 등급 세계라 성인 등급 세계로만 가져올 수 있습니다.`);
   }
   const w: WorldPackage = structuredClone(target);
   const base: Record<string, number> = Object.fromEntries(COLLS.map((k) => [k, ((target as unknown as Record<string, unknown[] | undefined>)[k] ?? []).length]));
@@ -281,7 +282,7 @@ export function borrow(target: WorldPackage, source: WorldPackage, picksIn: Borr
       const hub = w.locations.find((l) => l.id === link)!;
       if (!first.connections.includes(link)) first.connections.push(link);
       if (!hub.connections.includes(first.id)) hub.connections.push(first.id);
-      notes.push(`가져온 장소 "${first.name}"을(를) "${hub.name}"와(과) 길로 이었습니다.`);
+      notes.push(`가져온 장소 ${josa(`"${first.name}"`, '을/를')} ${josa(`"${hub.name}"`, '과/와')} 길로 이었습니다.`);
     } else if (droppedLinks) notes.push('가져온 장소는 이 세계의 다른 장소와 이어지지 않았습니다 — 장소 탭의 "연결"에서 길을 이어 주세요.');
   }
   const classIds = new Set((w.classes?.length ? w.classes : classesFor(w)).map((c) => c.id));

@@ -9,6 +9,6 @@ describe('josa', () => {
     expect(josa('브란', '은/는')).toBe('브란은');
     expect(josa('마을', '으로/로')).toBe('마을로');
     expect(josa('숲', '으로/로')).toBe('숲으로');
-    expect(josa('Bran', '이/가')).toBe('Bran이(가)');
+    expect(josa('Bran', '이/가')).toBe('Bran이');
   });
 });

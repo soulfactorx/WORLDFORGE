@@ -5,6 +5,7 @@
  * 언제든 JSON 보기로 바꿔 직접 고칠 수 있고, 두 보기는 같은 값을 본다.
  * 명세에 없는 칸은 건드리지 않고 그대로 둔다 (JSON으로 넣은 값이 선택 화면에서 사라지지 않는다).
  */
+import { josa } from '../engine/text/josa';
 import { useState } from 'react';
 import { SKILLS, type SkillId } from '../engine/character/rules';
 import { monsterTable } from '../engine/combat/monsters';
@@ -73,7 +74,7 @@ export function refOptions(w: WorldPackage, of: RefKind): (readonly [string, str
       return [
         ['escalate', '🔥 판을 키운다 (긴장 +2)'], ['defuse', '🕊 가라앉힌다 (긴장 −2)'],
         ...(w.factions ?? []).map((f) => [`side:${f.id}`, `⚖ ${f.name} 쪽`] as const),
-        ...w.characters.flatMap((c) => [[`bond:${c.id}`, `🤝 ${c.name}와(과) 가까워진다`] as const, [`betray:${c.id}`, `🗡 ${c.name}를(을) 저버린다`] as const]),
+        ...w.characters.flatMap((c) => [[`bond:${c.id}`, `🤝 ${josa(c.name, '과/와')} 가까워진다`] as const, [`betray:${c.id}`, `🗡 ${c.name}를(을) 저버린다`] as const]),
         ...w.claims.filter((c) => secret.has(c.id)).map((c) => [`expose:${c.id}`, `🗝 비밀 폭로: ${c.statement.slice(0, 24)}`] as const),
         ...worldVars(w).filter((v) => v.poles).flatMap((v) => [[`theme:${v.id}:-`, `🧭 ${v.poles![0]} 쪽`] as const, [`theme:${v.id}:+`, `🧭 ${v.poles![1]} 쪽`] as const]),
         ...(w.storylets ?? []).map((c) => [`thread:${c.id}`, `🧵 다른 길: ${c.title}`] as const),

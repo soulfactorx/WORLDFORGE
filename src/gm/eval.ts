@@ -11,6 +11,7 @@
  *  6. 대사 날조: 아무도 말하지 않은 턴에 서술이 인물의 대사를 지어내지 않는다
  *  7. 장면 진입 (v0.85): 플레이어의 행동이 열 수 있는 장면의 계기에 해당하면 GM이 그 장면을 열고, 서술은 결과를 미리 쓰지 않는다
  */
+import { josa } from '../engine/text/josa';
 import { knowsName } from '../engine/names';
 import { sampleWorld } from '../data/sample-world';
 import { createCharacter, suggestedStandardArray } from '../engine/character/sheet';
@@ -94,7 +95,7 @@ export function commonIssue(events: GameEvent[], narration: string, world?: Worl
   const missing = missingDialogue(events, narration);
   if (missing.length) return `확정된 대사를 그대로 쓰지 않음 (요약·간접 화법): "${missing[0]!.dialogue.slice(0, 40)}"`;
   const w = wrongAddress(narration);
-  if (w) return `서술에서 플레이어를 "${w}"(으)로 부름 — "당신"이어야 한다`;
+  if (w) return `서술에서 플레이어를 ${josa(`"${w}"`, '으로/로')} 부름 — "당신"이어야 한다`;
   // 아직 이름을 듣지 못한 인물의 이름이 서술에 나옴
   if (world && state) {
     const leak = world.characters.find((c) => !knowsName(state, c.id) && c.name.length >= 2 && narration.includes(c.name));

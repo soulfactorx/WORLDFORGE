@@ -371,7 +371,7 @@ export function applyEvent(s: GameState, e: GameEvent, turn: number): GameState 
         log: [...s.log, { turn, kind: 'relation', text: `${e.name ?? e.npcId}: ${describeDelta(e.delta)} — ${e.reason}` }] };
     }
     case 'relation_stage':
-      return { ...s, log: [...s.log, { turn, kind: 'relation', text: `♡ ${e.name}와(과)의 사이: ${e.from} → ${e.to}` }] };
+      return { ...s, log: [...s.log, { turn, kind: 'relation', text: `♡ ${josa(e.name, '과/와')}의 사이: ${e.from} → ${e.to}` }] };
     case 'reputation_changed': {
       const rep = s.reputation ?? {};
       const cur = rep[e.factionId] ?? e.base ?? 0;

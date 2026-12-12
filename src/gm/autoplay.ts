@@ -4,6 +4,7 @@
  * 성향(골고루·탐험·사교·호전)에 따라 무작위로 고르고, 엔진이 그 결과와 연쇄(규칙·임무·시계·결말)를 확정한다.
  * 결과: 결말 분포·도달하지 못한 결말·임무 완료율·규칙 발동률·한 번도 세워지지 않은 플래그·장면·조우 승률·사망.
  */
+import { josa } from '../engine/text/josa';
 import { createRng, type Rng } from '../engine/dice/rng';
 import { availableScenes, sceneActions, sceneDef } from '../engine/scene';
 import { evalCondition, flagAllowed, pendingDiscoveries } from '../engine/scenario';
@@ -86,14 +87,14 @@ function candidates(world: WorldPackage, s: GameState, rng: Rng): Cand[] {
     const name = world.locations.find((l) => l.id === to)?.name ?? to;
     // 한 걸음 너머의 목표도 조금 끌린다
     const via = Math.max(0, ...((world.locations.find((l) => l.id === to)?.connections ?? []).map((x) => interest(world, s, x, targets)))) * 0.4;
-    out.push({ kind: 'move', label: `${name}(으)로 이동`, run: () => [{ type: 'moved', to }], pull: 1 + interest(world, s, to, targets) + via });
+    out.push({ kind: 'move', label: `${josa(name, '으로/로')} 이동`, run: () => [{ type: 'moved', to }], pull: 1 + interest(world, s, to, targets) + via });
   }
   out.push({ kind: 'wait', label: '두어 시간 기다림', run: () => [{ type: 'time_advanced', minutes: 120 }] });
   out.push({ kind: 'rest', label: '긴 휴식', run: () => [{ type: 'rested', kind: 'long' }] });
   const knownNow = new Map(s.beliefs.filter((b) => b.holder === 'player').map((b) => [b.claim, b.state]));
   for (const npc of presentCharacters(world, s)) {
     const news = [...world.beliefs, ...s.beliefs].some((b) => b.holder === npc.id && knownNow.get(b.claim) !== 'confirmed' && !knownNow.has(b.claim));
-    out.push({ kind: 'talk', label: `${npc.name}와(과) 대화`, pull: news ? 2.5 : 1, run: (st) => {
+    out.push({ kind: 'talk', label: `${josa(npc.name, '과/와')} 대화`, pull: news ? 2.5 : 1, run: (st) => {
       const evs = relationshipEvents(world, st, npc, { affinity: 3, trust: 2, intimacy: 1 }, '자동 플레이: 대화');
       // 실제 플레이에서 NPC 연기 AI가 하듯: 아는 것을 하나 전하고(비밀은 신뢰가 있을 때만), 건넬 것을 건넨다
       const rel = relationshipOf(world, st.relationships, npc.id);

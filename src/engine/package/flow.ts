@@ -1,6 +1,7 @@
 /**
  * 이야기 흐름 분석 (R8 이야기 보드): 플래그를 누가 세우고 누가 읽는지, 빠진 연결은 없는지.
  */
+import { josa } from '../text/josa';
 import type { Condition, StoryEffect, WorldPackage } from '../schema';
 
 export interface FlagFlow {
@@ -45,7 +46,7 @@ export function allConditions(w: WorldPackage): { where: string; cond: Condition
   for (const b of w.relationBeats ?? []) add(`관계 사건 "${b.name}"`, b.condition);
   for (const r of w.rules ?? []) { if (r.trigger.kind === 'state') add(`세계 규칙 "${r.name}"`, r.trigger.condition); add(`세계 규칙 "${r.name}" 추가 조건`, r.requires); }
   for (const f of w.factions ?? []) for (const a of f.actions ?? []) add(`세력 "${f.name}" ${a.name}`, a.condition);
-  for (const c of w.characters) (c.gives ?? []).forEach((g) => add(`${c.name}이(가) 건넬 것`, g.condition));
+  for (const c of w.characters) (c.gives ?? []).forEach((g) => add(`${josa(c.name, '이/가')} 건넬 것`, g.condition));
   for (const l of w.locations) for (const j of l.board?.jobs ?? []) { add(`의뢰 "${j.name}" 완료`, j.complete); add(`의뢰 "${j.name}" 조건`, j.requires); }
   // v0.85: 빠져 있던 조건들 — 장면·임무 결과·칭호·인물 목표·조우
   for (const s of w.scenes ?? []) add(`장면 "${s.name}" 열림`, s.start);
@@ -160,7 +161,7 @@ export function linkWarnings(w: WorldPackage): string[] {
       }
     });
     const giver = q.giver ? w.characters.find((c) => c.id === q.giver) : undefined;
-    if (q.giver && !giver) out.push(`임무 "${q.name}": 의뢰인 "${q.giver}"이(가) 없습니다.`);
+    if (q.giver && !giver) out.push(`임무 "${q.name}": 의뢰인 ${josa(`"${q.giver}"`, '이/가')} 없습니다.`);
   }
   // 강제 조우인데 조건이 항상 참
   for (const e of w.encounters ?? []) if (e.force && 'all' in e.force && e.force.all.length === 0) out.push(`조우 "${e.name}": 강제 시작 조건이 비어 있어, 그 장소에 들어서는 순간 늘 시작됩니다.`);

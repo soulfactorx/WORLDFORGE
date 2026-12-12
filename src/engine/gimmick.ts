@@ -3,6 +3,7 @@
  * 장면 엔진이 그대로 돌리므로 플레이·서술·시험실·자동 플레이가 모두 같은 길을 쓴다.
  * 길 막기: 기믹이 가로막은 길은 그 기믹을 지나가기 전에는 갈 수 없다 (함정은 어떻게든 지나가면, 퍼즐은 풀어야).
  */
+import { josa } from './text/josa';
 import type { Gimmick, SceneAction, SceneDef, SceneEnd, WorldPackage } from './schema';
 import type { GameState } from './state/state';
 
@@ -35,7 +36,7 @@ export function gimmickScene(base: Pick<SceneDef, 'id' | 'name'> & Partial<Scene
   const bad = (when: SceneEnd['when'], text: string): SceneEnd => ({ id: 'failed', name: '실패', when, outcome: 'failure', text: g.onFail?.text?.trim() || text, ...(g.onFail?.effects?.length ? { effects: g.onFail.effects } : {}) });
   const common = {
     ...base, gimmick: g, description: base.description || g.intro, intro: g.intro,
-    entry: g.kind === 'trap' ? { mode: 'auto' as const } : { mode: 'offer' as const, trigger: `플레이어가 ${base.name}을(를) 살피거나 건드리거나 풀려고 하면` },
+    entry: g.kind === 'trap' ? { mode: 'auto' as const } : { mode: 'offer' as const, trigger: `플레이어가 ${josa(base.name, '을/를')} 살피거나 건드리거나 풀려고 하면` },
     narration: base.narration ?? 'end' as const,
   };
   switch (g.kind) {
@@ -84,7 +85,7 @@ export function gimmickScene(base: Pick<SceneDef, 'id' | 'name'> & Partial<Scene
         states: [{ id: 'solved', name: '풀림' }, { id: 'hinted', name: '실마리', edge: 1 }],
         actions: [
           ...shuffledOrder(steps.length, base.id).map((i): SceneAction => ({
-            id: `step${i}`, name: steps[i]!, text: `${steps[i]}을(를) 누른다·움직인다`, rightWhen: { gauge: 'step', gte: i, lte: i },
+            id: `step${i}`, name: steps[i]!, text: `${josa(steps[i], '을/를')} 누른다·움직인다`, rightWhen: { gauge: 'step', gte: i, lte: i },
             success: { gauges: { step: 1 }, ...(i === steps.length - 1 ? { addStates: ['solved'] } : {}), text: `${steps[i]} — 딸깍, 맞물리는 소리` },
             failure: { gauges: { step: -99, miss: 1 }, ...dmg(g), text: `${steps[i]} — 덜컹, 처음으로 돌아갔다` },
           })),

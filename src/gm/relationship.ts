@@ -1,3 +1,4 @@
+import { josa } from '../engine/text/josa';
 import { type Axis, clampDelta, initialRelationship, relationsOf, relationshipOf, type Relationship, reputationOf, stageOf } from '../engine/relationship';
 import type { Character, EntityId, WorldPackage } from '../engine/schema';
 import type { GameEvent } from '../engine/state/events';
@@ -68,7 +69,7 @@ export function relationshipEvents(
         // 처음으로 이 단계까지 가까워졌으면 경험치 (설계 v4 P1 — 관계도 성장이다). 파급이 아닌 본인만
         const closer = STAGES.indexOf(after as Stage) < STAGES.indexOf(before as Stage) && !HOSTILE_STAGES.includes(after as Stage);
         if (closer && e.npcId === npc.id) {
-          for (const x of progressEvents(s, [{ who: 'player', amount: relationStageXp(s.player.sheet.level) }], `${e.name ?? npc.name}와(과)의 사이: ${after}`, levelCapOf(world), `stage:${e.npcId}:${after}`)) {
+          for (const x of progressEvents(s, [{ who: 'player', amount: relationStageXp(s.player.sheet.level) }], `${josa(e.name ?? npc.name, '과/와')}의 사이: ${after}`, levelCapOf(world), `stage:${e.npcId}:${after}`)) {
             out.push(x);
             s = applyEvent(s, x, state.turn);
           }
@@ -96,7 +97,7 @@ export function relationshipEvents(
       const other = world.characters.find((c) => c.id === r.other);
       if (!other || state.deadNpcs.includes(other.id)) continue;
       jealous.add(other.id);
-      push(relationshipEvent(world, s, other, { grudge: Math.ceil(intimacy / 2), affinity: -Math.ceil(intimacy / 2) }, `${npc.name}와(과) 가까워지는 것을 보았다 (질투)`));
+      push(relationshipEvent(world, s, other, { grudge: Math.ceil(intimacy / 2), affinity: -Math.ceil(intimacy / 2) }, `${josa(npc.name, '과/와')} 가까워지는 것을 보았다 (질투)`));
     }
   }
   // 파급: 호감이 크게(3 이상) 움직였을 때만
@@ -110,7 +111,7 @@ export function relationshipEvents(
       const delta: Partial<Relationship> = hostile
         ? (closer ? { grudge: amount } : { affinity: amount })
         : (closer ? { affinity: amount } : { grudge: amount });
-      const why = `${npc.name}${closer ? '와(과) 가까워졌다' : '와(과) 틀어졌다'} (${r.label})`;
+      const why = `${josa(npc.name, '과/와')} ${closer ? '가까워졌다' : '틀어졌다'} (${r.label})`;
       push(relationshipEvent(world, s, other, delta, why));
     }
   }

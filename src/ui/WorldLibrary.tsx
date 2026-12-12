@@ -3,6 +3,7 @@
  * 만들어 둔 모든 세계(우주)의 존재·사물(인물·장소·아이템…)과 서사·법칙(임무·이야기 줄기·결말…)을 한곳에서 찾아 담고,
  * 새 크로스오버 세계를 만들거나 기존 세계로 불러온다. AI를 다시 쓰지 않는다.
  */
+import { josa } from '../engine/text/josa';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BORROW_LABEL, type BorrowKind, type BorrowPick, borrow, type CatalogEntry, catalogOf, dependencies, isBlankWorld, wholePicks } from '../engine/borrow';
 import { genreOf } from '../data/genres';
@@ -128,7 +129,7 @@ export function WorldLibrary({ target, onApply, onClose, title }: {
         <button type="button" className={artOpen ? 'on' : ''} aria-expanded={artOpen} onClick={() => setArtOpen((v) => !v)} title="모든 세계에서 쓰는 내 이미지를 올리고(일괄)·태그를 고치고·지운다">🖼 내 이미지 관리</button>
         <button type="button" onClick={onClose} disabled={!!busy}>닫기</button></div>
       {artOpen && <div className="lib-art"><UserArtManager onClose={() => setArtOpen(false)} /></div>}
-      <p className="small muted">만들어 둔 세계(우주)들의 <b>존재·사물</b>(인물·장소·아이템…)과 <b>서사·법칙</b>(이야기 줄기·임무·결말…)을 골라 담아 <b>{target.manifest.name}</b>(으)로 불러옵니다. AI를 다시 쓰지 않습니다. 겹치는 ID는 새로 붙이고, 딸린 것과 서사가 가리키는 것(인물·장소·플래그·조우…)도 함께 옮깁니다.</p>
+      <p className="small muted">만들어 둔 세계(우주)들의 <b>존재·사물</b>(인물·장소·아이템…)과 <b>서사·법칙</b>(이야기 줄기·임무·결말…)을 골라 담아 <b>{target.manifest.name}</b>{josa(target.manifest.name, '으로/로').slice(target.manifest.name.length)} 불러옵니다. AI를 다시 쓰지 않습니다. 겹치는 ID는 새로 붙이고, 딸린 것과 서사가 가리키는 것(인물·장소·플래그·조우…)도 함께 옮깁니다.</p>
       <div className="universes">
         <button type="button" className={`universe${from === 'all' ? ' on' : ''}`} onClick={() => { setFrom('all'); setLimit(PAGE); }}><b>✦ 모든 우주</b><span>{srcs.length}개 세계</span></button>
         {srcs.map((s) => {

@@ -2,6 +2,7 @@
  * 저장소 관리 (v0.77): 이 브라우저에 저장된 것 — 종류별 총량, 세계관별 세부(버전·이미지·세이브·디버그), 정리.
  * 지우는 동작은 모두 확인을 받고, 세계관 본체(최신 버전)와 쓰는 이미지는 여기서 지우지 않는다 (세계관 목록에서).
  */
+import { josa } from '../engine/text/josa';
 import { useEffect, useState } from 'react';
 import { deleteSave } from '../storage/db';
 import { clearDebug, clearGenCache, deleteDebugIds, deleteDebugOfSaves, deleteEventsOf, deleteImageKeys, deleteImport, deleteOldVersions, fmtBytes, storageReport, type StorageReport, type WorldStorage } from '../storage/report';
@@ -126,7 +127,7 @@ function WorldRow({ w, busy, act }: { w: WorldStorage; busy: boolean; act: (what
               {[...w.saves].sort((a, b) => b.bytes + b.debugBytes - (a.bytes + a.debugBytes)).map((s) => (
                 <li key={s.id}><span className="usage-name">{s.name}</span>
                   <span className="small muted">기록 {s.events.toLocaleString()}개 · {fmtBytes(s.bytes)}{s.debugCount ? ` · 디버그 ${s.debugCount}개 ${fmtBytes(s.debugBytes)}` : ''} · {day(s.updatedAt)}</span>
-                  <button type="button" className="row-del" title="세이브 지우기" aria-label={`${s.name} 세이브 지우기`} disabled={busy} onClick={() => void act('세이브 지우기', `세이브 "${s.name}"을(를) 지울까요? 되돌릴 수 없습니다. (필요하면 먼저 세이브 목록에서 내보내기)`, () => deleteSave(s.id))}>🗑</button></li>
+                  <button type="button" className="row-del" title="세이브 지우기" aria-label={`${s.name} 세이브 지우기`} disabled={busy} onClick={() => void act('세이브 지우기', `세이브 ${josa(`"${s.name}"`, '을/를')} 지울까요? 되돌릴 수 없습니다. (필요하면 먼저 세이브 목록에서 내보내기)`, () => deleteSave(s.id))}>🗑</button></li>
               ))}
             </ul>
           )}

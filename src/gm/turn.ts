@@ -614,15 +614,15 @@ export async function runTurn(
     for (const key of new Set(out.give_items ?? [])) {
       const g = pendingGifts(world, s, npc.id).find((x) => x.key === key);
       const ev = g && gainEvent(world, g, `${npc.name}에게 받았다`, g.key);
-      if (!ev || ev.type !== 'item_gained') { rejected.push(`${npc.name}이(가) 줄 수 없는 것을 줌: ${key}`); continue; }
+      if (!ev || ev.type !== 'item_gained') { rejected.push(`${josa(npc.name, '이/가')} 줄 수 없는 것을 줌: ${key}`); continue; }
       push(ev);
       outcomes.push(`${josa(npc.name, '이/가')} ${ev.name}${ev.n > 1 ? ` ${ev.n}개` : ''}를 건넸다`);
     }
     for (const claimId of new Set(out.shared_claims ?? [])) {
       const known = shareableBelief(world, s.beliefs, npc.id, claimId);
       const claim = world.claims.find((c) => c.id === claimId);
-      if (!known || !claim) { rejected.push(`${npc.name}이(가) 모르는 것을 전함: ${claimId}`); continue; } // 모르는 것은 전할 수 없다
-      if (known.state === 'secret' && !canShareSecret(world, npc.id, rel)) { rejected.push(`${npc.name}이(가) 신뢰 없이 비밀을 전하려 함: ${claimId}`); continue; } // 신뢰가 부족하면 비밀은 전달되지 않는다
+      if (!known || !claim) { rejected.push(`${josa(npc.name, '이/가')} 모르는 것을 전함: ${claimId}`); continue; } // 모르는 것은 전할 수 없다
+      if (known.state === 'secret' && !canShareSecret(world, npc.id, rel)) { rejected.push(`${josa(npc.name, '이/가')} 신뢰 없이 비밀을 전하려 함: ${claimId}`); continue; } // 신뢰가 부족하면 비밀은 전달되지 않는다
       const already = s.beliefs.find((b) => b.holder === 'player' && b.claim === claimId);
       const state = playerStateFromNpc(known.state);
       if (already && (already.state === 'confirmed' || already.state === state)) continue;
@@ -884,7 +884,7 @@ export function scenarioBlock(world: WorldPackage, s: GameState): string {
   const goals = activeGoals(world, s).map((g) => `- ${g.npc.name} [${g.npc.id}]: ${g.goal.text} — ${g.left <= 0 ? '곧' : `${g.left}일 뒤`} 이뤄진다${g.goal.stop ? ' (막을 수 있다)' : ''}`);
   const pending = pendingChoice(world, s);
   const pace = pacingHint(s);
-  const beats = activeBeats(world, s).map((b) => `- ${world.characters.find((c) => c.id === b.npcId)?.name ?? b.npcId} [${b.npcId}] — ${b.name}: ${b.hint}${b.resolveFlag ? ` (장면이 끝나면 플래그 ${b.resolveFlag})` : ''}${b.scene ? ` (이 사건은 장면 ${b.scene}(으)로 펼쳐진다 — 그 인물과 마주해 때가 되면 start_scene)` : ''}`);
+  const beats = activeBeats(world, s).map((b) => `- ${world.characters.find((c) => c.id === b.npcId)?.name ?? b.npcId} [${b.npcId}] — ${b.name}: ${b.hint}${b.resolveFlag ? ` (장면이 끝나면 플래그 ${b.resolveFlag})` : ''}${b.scene ? ` (이 사건은 장면 ${josa(b.scene, '으로/로')} 펼쳐진다 — 그 인물과 마주해 때가 되면 start_scene)` : ''}`);
   const pickups = pendingPickups(world, s).map((p) => `- ${p.key}: ${itemDef(world, p.itemId)!.name}${(p.n ?? 1) > 1 ? ` ×${p.n}` : ''} — ${p.hint}`);
   const disc = pendingDiscoveries(world, s).map((x) => `- ${x.claim}: ${x.hint}${x.check ? ` (필요 판정: ${x.check} 기술)` : ''}`);
   return [

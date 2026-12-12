@@ -6,6 +6,7 @@
  *  - GM 안내: 수첩의 목표 + 플레이어가 알 만한 고비(장소·장면 이름)
  * 지금까지는 임무 힌트가 GM 판단 AI에게만 가서, 서술·연기·안내가 이야기의 방향을 몰랐다.
  */
+import { josa } from '../engine/text/josa';
 import { allEncounters, encounterBlocked, stageGates } from '../engine/encounter';
 import { itemDef } from '../engine/items';
 import { displayName } from '../engine/names';
@@ -55,18 +56,18 @@ export function viaOf(world: WorldPackage, state: GameState, stage: QuestStage):
     const npc = d.npcId ? world.characters.find((c) => c.id === d.npcId) : undefined;
     const where = d.locationId ?? (npc ? npcLocationOf(state, npc) : undefined);
     const who = npc ? displayName(state, npc) : '';
-    add({ kind: 'scene', id, gm: `장면 「${d.name}」${who ? ` — 상대 ${who}` : ''}${where ? ` · ${locName(world, where)}에서` : ''}`, open: `${who ? `${who}와(과) ` : ''}「${d.name}」${where ? ` (${locName(world, where)})` : ''}` });
+    add({ kind: 'scene', id, gm: `장면 「${d.name}」${who ? ` — 상대 ${who}` : ''}${where ? ` · ${locName(world, where)}에서` : ''}`, open: `${who ? `${josa(who, '과/와')} ` : ''}「${d.name}」${where ? ` (${locName(world, where)})` : ''}` });
   }
   walkPositive(stage.complete, (c) => {
-    if ('at' in c && state.player.locationId !== c.at) add({ kind: 'go', id: c.at, gm: `${locName(world, c.at)}(으)로 간다`, open: `${locName(world, c.at)}(으)로 간다` });
+    if ('at' in c && state.player.locationId !== c.at) add({ kind: 'go', id: c.at, gm: `${josa(locName(world, c.at), '으로/로')} 간다`, open: `${josa(locName(world, c.at), '으로/로')} 간다` });
     if ('knows' in c && !playerKnows(state, c.knows, c.min)) {
       const tellers = world.characters.filter((ch) => !state.deadNpcs.includes(ch.id) && [...world.beliefs, ...state.beliefs].some((b) => b.holder === ch.id && b.claim === c.knows && b.state !== 'mistaken'));
       const places = world.locations.filter((l) => l.discoveries?.some((d) => d.claim === c.knows));
-      for (const t of tellers.slice(0, 2)) add({ kind: 'talk', id: t.id, gm: `${t.name}이(가) 아는 것을 듣는다 (${locName(world, npcLocationOf(state, t))})` });
-      for (const p of places.slice(0, 2)) add({ kind: 'discover', id: p.id, gm: `${p.name}을(를) 조사해 알아낸다` });
+      for (const t of tellers.slice(0, 2)) add({ kind: 'talk', id: t.id, gm: `${josa(t.name, '이/가')} 아는 것을 듣는다 (${locName(world, npcLocationOf(state, t))})` });
+      for (const p of places.slice(0, 2)) add({ kind: 'discover', id: p.id, gm: `${josa(p.name, '을/를')} 조사해 알아낸다` });
     }
-    if ('hasItem' in c && (state.inventory?.[c.hasItem] ?? 0) < (c.n ?? 1)) add({ kind: 'item', id: c.hasItem, gm: `${itemDef(world, c.hasItem)?.name ?? c.hasItem}을(를) 손에 넣는다`, open: `${itemDef(world, c.hasItem)?.name ?? c.hasItem}이(가) 필요하다` });
-    if ('inParty' in c && !state.party[c.inParty]) { const n = world.characters.find((x) => x.id === c.inParty); if (n) add({ kind: 'companion', id: n.id, gm: `${n.name}을(를) 동료로 삼는다` }); }
+    if ('hasItem' in c && (state.inventory?.[c.hasItem] ?? 0) < (c.n ?? 1)) add({ kind: 'item', id: c.hasItem, gm: `${josa(itemDef(world, c.hasItem)?.name ?? c.hasItem, '을/를')} 손에 넣는다`, open: `${josa(itemDef(world, c.hasItem)?.name ?? c.hasItem, '이/가')} 필요하다` });
+    if ('inParty' in c && !state.party[c.inParty]) { const n = world.characters.find((x) => x.id === c.inParty); if (n) add({ kind: 'companion', id: n.id, gm: `${josa(n.name, '을/를')} 동료로 삼는다` }); }
   });
   return out;
 }
@@ -194,11 +195,11 @@ export function aftermathLines(world: WorldPackage, events: GameEvent[]): string
     if (e.type === 'item_gained') out.push(`얻은 것: ${e.name}${e.n > 1 ? ` ×${e.n}` : ''} (${e.reason})`);
     else if (e.type === 'money_changed' && e.delta) out.push(`${e.delta > 0 ? '얻은' : '잃은'} 돈: ${Math.abs(e.delta)}${e.currency ? ` ${e.currency}` : ''} (${e.reason})`);
     else if (e.type === 'relationship_changed' && e.name) out.push(`${e.name}의 마음이 움직였다 (${e.reason})`);
-    else if (e.type === 'relation_stage') out.push(`${e.name}와(과)의 사이: ${e.from} → ${e.to}`);
+    else if (e.type === 'relation_stage') out.push(`${josa(e.name, '과/와')}의 사이: ${e.from} → ${e.to}`);
     else if (e.type === 'reputation_changed') out.push(`${e.name}의 평판 ${e.delta > 0 ? '상승' : '하락'} (${e.reason})`);
     else if (e.type === 'level_up' && e.who === 'player') out.push(`한층 강해졌다 (${e.sheet.level}레벨) — 숫자는 쓰지 않고 몸의 감각으로`);
-    else if (e.type === 'companion_died') out.push(`${e.name}이(가) 숨을 거두었다`);
-    else if (e.type === 'npc_killed') out.push(`${e.name}이(가) 죽었다`);
+    else if (e.type === 'companion_died') out.push(`${josa(e.name, '이/가')} 숨을 거두었다`);
+    else if (e.type === 'npc_killed') out.push(`${josa(e.name, '이/가')} 죽었다`);
     else if (e.type === 'knowledge_revealed' && e.statement && e.belief.holder === 'player') out.push(`알게 된 것: ${e.statement}`);
     else if (e.type === 'moved') out.push(`자리가 옮겨졌다 → ${locName(world, e.to)}`);
     else if (e.type === 'rule_fired' && e.announce) out.push(e.announce);

@@ -2,6 +2,7 @@
  * 콘텐츠 패키지 내보내기·넣기 (설계 v3 10장 · R7).
  * 넣을 때는 충돌·의존성·장소 문제를 보여주고, 무엇을 할지 사용자가 고른다 (덮어쓰지 않는다).
  */
+import { josa } from '../engine/text/josa';
 import { useState } from 'react';
 import { applyPack, buildCharacterPack, buildRulesPack, type ContentPack, planImport, type Resolution } from '../engine/package/packs';
 import { shareBlocked } from '../engine/rating';
@@ -29,7 +30,7 @@ export function PackExport({ w, kind, onClose }: { w: WorldPackage; kind: 'chara
       if (kind === 'character') ({ pack, notes } = buildCharacterPack(w, ids, m));
       else pack = buildRulesPack(w, m);
       download(await exportPack(w, pack), `${m.id}.${PACK_EXT[kind]}`);
-      setStatus(`✅ ${m.id}.${PACK_EXT[kind]}을(를) 만들었습니다.${notes.length ? ` ${notes.join(' ')}` : ''}`);
+      setStatus(`✅ ${m.id}.${josa(PACK_EXT[kind], '을/를')} 만들었습니다.${notes.length ? ` ${notes.join(' ')}` : ''}`);
     } catch (e) { setStatus(`❌ ${(e as Error).message}`); }
   }
   return (

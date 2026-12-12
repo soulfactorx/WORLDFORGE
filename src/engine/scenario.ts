@@ -1,3 +1,4 @@
+import { josa } from './text/josa';
 import { worldVars } from './vars';
 import { relationshipOf, reputationOf, stageFor } from './relationship';
 import { npcLocationOf } from './world';
@@ -102,7 +103,7 @@ export type QuestTransition =
 
 /** 임무가 지금 실패했는가 (대상 사망 · 기한 초과 · 실패 조건) */
 export function questFailure(world: WorldPackage, state: GameState, q: Quest, p: QuestProgress): string | null {
-  if (q.target && state.deadNpcs.includes(q.target)) return `${world.characters.find((c) => c.id === q.target)?.name ?? '대상'}이(가) 죽었다`;
+  if (q.target && state.deadNpcs.includes(q.target)) return `${josa(world.characters.find((c) => c.id === q.target)?.name ?? '대상', '이/가')} 죽었다`;
   if (q.timeLimit && p.startedAt !== undefined && state.worldMinutes - p.startedAt > q.timeLimit.days * 1440) return '기한이 지났다';
   if (q.fail && evalCondition(world, state, q.fail)) return '돌이킬 수 없는 일이 일어났다';
   const st = q.stages[p.stage];

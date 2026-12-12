@@ -1,3 +1,4 @@
+import { josa } from '../engine/text/josa';
 import { worldVars } from '../engine/vars';
 import { traitShift } from '../engine/traitShift';
 import { varLabel, varValue } from '../engine/scenario';
@@ -62,7 +63,7 @@ export function effectEvents(world: WorldPackage, state: GameState, effects: Sto
       const met = (id: string) => !!(s.relationships[id] || s.npcMemory[id]?.length || s.party[id]);
       const nm = (c: typeof a) => (knowsName(s, c.id) ? c.name : epithetOf(c));
       const text = met(a.id) && met(b.id)
-        ? `🔗 ${nm(a)}와(과) ${nm(b)}의 사이가 바뀌었다 — ${fx.kind === 'none' ? '남남이 되었다' : RELATION_KIND_LABEL[fx.kind]}`
+        ? `🔗 ${josa(nm(a), '과/와')} ${nm(b)}의 사이가 바뀌었다 — ${fx.kind === 'none' ? '남남이 되었다' : RELATION_KIND_LABEL[fx.kind]}`
         : undefined;
       push({ type: 'npc_relation_changed', key, kind: fx.kind, ...(fx.note ? { note: fx.note } : {}), ...(text ? { text } : {}) });
       continue;

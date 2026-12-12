@@ -3,6 +3,7 @@
  * 두 턴 방식(한 번 호출 · 정확 모드)이 함께 쓴다.
  * GM 즉흥 등장: 만남이면 세계에 맞는 엑스트라 인물을, 기습이면 세계에 맞는 적을 서술 AI가 지어낸다 (세계의 중요한 사실은 새로 만들지 않는다).
  */
+import { josa } from '../engine/text/josa';
 import { createRng } from '../engine/dice/rng';
 import { rollLoot } from '../engine/items';
 import { ambushEnemies, improvOf } from '../engine/randomEvents';
@@ -41,7 +42,7 @@ export function applyRandomEvent(world: WorldPackage, s: GameState, rev: RandomE
   }
   if (rev.kind === 'opportunity' && !rev.effects?.length) {
     const found = rollLoot(world, rrng, { level: s.player.sheet.level, threatXp: 0, levelSpan: 1, boss: true });
-    if (found) { push({ type: 'item_gained', itemId: found.id, name: found.name, n: 1, reason: rev.name }); lines.push(`돌발 사건 (엔진 확정): ${rev.text} — ${found.name}을(를) 얻었다`); }
+    if (found) { push({ type: 'item_gained', itemId: found.id, name: found.name, n: 1, reason: rev.name }); lines.push(`돌발 사건 (엔진 확정): ${rev.text} — ${josa(found.name, '을/를')} 얻었다`); }
     else lines.push(`돌발 사건 (엔진 확정): ${rev.text}`);
   } else if (rev.kind === 'news' && !rev.effects?.length) {
     const known = new Set(s.beliefs.filter((b) => b.holder === 'player').map((b) => b.claim));

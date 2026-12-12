@@ -3,6 +3,7 @@
  * AI는 표정·장면 "태그"만 고르고, 실제 이미지는 엔진이 패키지의 에셋 목록에서 고른다.
  * 같은 태그의 이미지가 여러 장이면 salt(턴 번호 등)로 돌려 가며 보여준다.
  */
+import { josa } from './text/josa';
 import type { AssetMeta, Character, EntityId, WorldPackage } from './schema';
 
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
@@ -361,7 +362,7 @@ export function mentionedImages(world: WorldPackage, text: string, salt: string,
   for (const id of mentionedCharacters(world.characters, text)) {
     if (out.length >= n) break;
     const c = world.characters.find((x) => x.id === id)!;
-    note({ step: '서술 언급', target: `${c.name} (${id})`, rule: `글에 이름 "${c.name}"${titleOf(c) ? ` 또는 직함 "${titleOf(c)}"` : ''}이(가) 나옴` });
+    note({ step: '서술 언급', target: `${c.name} (${id})`, rule: `글에 이름 "${c.name}"${josa(titleOf(c) ? ` 또는 직함 "${titleOf(c)}"` : '', '이/가')} 나옴` });
     // 그 인물이 나온 문장의 분위기로 표정을 고른다 (서술에 "윤이 웃었다" → 윤의 웃는 얼굴)
     const img = pickCharacterFor(world, id, { text: aboutText(text, [c.name, titleOf(c)]) }, salt);
     if (img && !skip.includes(img.id) && !out.some((o) => o.id === img.id)) out.push({ id: img.id, caption: c.name });

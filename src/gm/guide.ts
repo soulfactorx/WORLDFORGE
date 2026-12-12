@@ -120,7 +120,7 @@ function towardFocus(world: WorldPackage, s: GameState, b: ReturnType<typeof sto
   const exits = world.locations.find((l) => l.id === s.player.locationId)?.connections ?? [];
   const targets = (b.focus?.via ?? []).flatMap((v) => (v.kind === 'go' ? [v.id] : v.kind === 'encounter' ? [world.encounters?.find((e) => e.id === v.id)?.locationId ?? ''] : v.kind === 'scene' ? [world.scenes?.find((d) => d.id === v.id)?.locationId ?? ''] : []));
   const hit = targets.find((id) => id && exits.includes(id));
-  return hit ? { text: `수첩의 목표를 따라 ${world.locations.find((l) => l.id === hit)?.name}(으)로 향한다`, location: hit } : undefined;
+  return hit ? { text: `수첩의 목표를 따라 ${josa(world.locations.find((l) => l.id === hit)?.name, '으로/로')} 향한다`, location: hit } : undefined;
 }
 
 /** AI 없이 만드는 기본 안내 (시작 장면, 전투 뒤, AI 실패 시) */

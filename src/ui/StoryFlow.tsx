@@ -1,6 +1,7 @@
 /**
  * 이야기 흐름도 (v0.142): 임무·분기·조건으로 열리는 것을 한 장의 그림으로. 누르면 옆(휴대폰은 아래)에서 자세히 보고 바로 고친다.
  */
+import { josa } from '../engine/text/josa';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Arc, Character, Clock, Condition, CustomMonster, Ending, ItemDef, Location, Quest, StoryEffect, WorldEvent, WorldPackage, WorldRule } from '../engine/schema';
 import { QUEST_TYPE_LABEL, UNSET_CONDITION } from '../engine/scenario';
@@ -294,7 +295,7 @@ export function StoryFlow({ w, set, onTab, onSave, dirty }: { w: WorldPackage; s
                 <select value={sim.state.player.locationId} onChange={(ev) => {
                   const to = ev.target.value, r = simMove(w, sim.state, to);
                   if (r.error) { setNote(`❌ ${r.error}`); return; }
-                  setSim({ path: [...sim.path, `move|${to}`], state: r.state, lines: [...sim.lines, `▸ 📍 ${w.locations.find((l) => l.id === to)?.name ?? to}(으)로 옮김`, ...r.lines.map((x) => `   ${x}`)] });
+                  setSim({ path: [...sim.path, `move|${to}`], state: r.state, lines: [...sim.lines, `▸ 📍 ${josa(w.locations.find((l) => l.id === to)?.name ?? to, '으로/로')} 옮김`, ...r.lines.map((x) => `   ${x}`)] });
                 }}>
                   {(() => { const want = new globalThis.Set(wantedPlaces(w, sim.state, graph)); return w.locations.map((l) => <option key={l.id} value={l.id}>{want.has(l.id) ? '★ ' : ''}{l.name}</option>); })()}
                 </select>
@@ -597,7 +598,7 @@ function NodePanel({ w, set, g, n, onPick, onClose, onTab, onLink, onNote, onEdg
         {n.kind === 'encounter' && <button type="button" onClick={() => { const m = newMonster(w); set({ monsters: [...(w.monsters ?? []), m], encounters: (w.encounters ?? []).map((e) => (e.id === n.id ? { ...e, enemies: [...e.enemies, { monsterId: m.id, zone: 3 }] } : e)) }); onPick(`monster:${m.id}`); }}>＋ 이 전투에 나오는 새 적</button>}
         {n.kind === 'monster' && <button type="button" onClick={() => {
           const id = newId('enc/new-', w.encounters ?? []);
-          set({ encounters: [...(w.encounters ?? []), { id, name: `${n.name}와(과)의 싸움`, locationId: w.start.locationId || (w.locations[0]?.id ?? ''), enemies: [{ monsterId: n.id, zone: 2 }], trigger: `${n.name}이(가) 길을 막아선다` }] });
+          set({ encounters: [...(w.encounters ?? []), { id, name: `${josa(n.name, '과/와')}의 싸움`, locationId: w.start.locationId || (w.locations[0]?.id ?? ''), enemies: [{ monsterId: n.id, zone: 2 }], trigger: `${josa(n.name, '이/가')} 길을 막아선다` }] });
           onPick(`encounter:${id}`);
         }}>＋ 이 적이 나오는 전투</button>}
         {(n.kind === 'item' || n.kind === 'monster') && (() => {
@@ -636,7 +637,7 @@ function NodePanel({ w, set, g, n, onPick, onClose, onTab, onLink, onNote, onEdg
         })()}
         {n.kind === 'ending' && <button type="button" onClick={() => { const e = newEnding(w, '다른 결말'); set(e.patch); onPick(`ending:${e.id}`); }} title="다른 길의 끝 — GM이 세우는 플래그로 시작하고, 상자를 끌어 조건을 이으세요">＋ 다른 결말</button>}
         {BORROW_OF[n.kind] && !isMyAssets(w) && <button type="button" className="small" title="이 상자를 (딸린 것·그림과 함께) 내 에셋 보관함에 복사해 둔다 — 다른 세계의 흐름도에서 「만계서고에서」로 꺼내 쓴다" onClick={() => {
-          void keepAsAsset(w, [{ kind: BORROW_OF[n.kind]!, id: n.id }]).then((r) => onNote(`⭐ 「${n.name}」을(를) 내 에셋에 보관했습니다${Object.values(r.added).reduce((a, b) => a + (b ?? 0), 0) > 1 ? ` (딸린 것 포함 ${Object.values(r.added).reduce((a, b) => a + (b ?? 0), 0)}개)` : ''}.`)).catch((e: Error) => onNote(`❌ ${e.message}`));
+          void keepAsAsset(w, [{ kind: BORROW_OF[n.kind]!, id: n.id }]).then((r) => onNote(`⭐ ${josa(`「${n.name}」`, '을/를')} 내 에셋에 보관했습니다${Object.values(r.added).reduce((a, b) => a + (b ?? 0), 0) > 1 ? ` (딸린 것 포함 ${Object.values(r.added).reduce((a, b) => a + (b ?? 0), 0)}개)` : ''}.`)).catch((e: Error) => onNote(`❌ ${e.message}`));
         }}>⭐ 에셋으로 보관</button>}
         {tab && <button type="button" className="small" onClick={() => onTab(tab)}>전체 편집 — 「{TAB_NAME[tab]}」 탭</button>}
       </div>
@@ -676,7 +677,7 @@ function newEnding(w: WorldPackage, name: string, cond?: Condition): { id: strin
   while ((w.flags ?? []).some((f) => f.id === flag)) flag += '_';
   return { id, patch: {
     endings: [...(w.endings ?? []), { id, name, condition: { flag }, epilogue: '' }],
-    flags: [...(w.flags ?? []), { id: flag, when: `이야기가 「${name}」(으)로 끝날 때가 되었을 때` }],
+    flags: [...(w.flags ?? []), { id: flag, when: `이야기가 ${josa(`「${name}」`, '으로/로')} 끝날 때가 되었을 때` }],
   } };
 }
 
@@ -790,7 +791,7 @@ function EdgeDialog({ w, set, g, e, onClose, onNote, onPick }: { w: WorldPackage
           <button type="button" className="small" onClick={() => onPick(b.key)}>{NODE_ICON[b.kind]} {b.name}</button>
         </p>
         <p className="small muted">{e.label.replace(/^→ /, '')}{still ? '' : ' — (이제 이 연결은 없습니다)'}</p>
-        {isStart && <p className="small muted">「{b.name}」은(는) 다른 상자에 걸린 조건이 없어 처음부터 열립니다. 아래 조건에 다른 상자(임무 완료·플래그 등)를 넣으면 그 상자 뒤로 옮겨 갑니다.</p>}
+        {isStart && <p className="small muted">{josa(`「${b.name}」`, '은/는')} 다른 상자에 걸린 조건이 없어 처음부터 열립니다. 아래 조건에 다른 상자(임무 완료·플래그 등)를 넣으면 그 상자 뒤로 옮겨 갑니다.</p>}
         {!slots.length && <p className="small">이 연결은 여기서 고칠 칸을 찾지 못했습니다 — 「{TAB_OF[b.kind] ? TAB_NAME[TAB_OF[b.kind]!] : '전체 편집'}」 탭에서 고치세요.</p>}
         {slots.map(({ where, node, slot }) => {
           if (where === 'effect') return (
@@ -804,7 +805,7 @@ function EdgeDialog({ w, set, g, e, onClose, onNote, onPick }: { w: WorldPackage
           return (
             <div key={slot.key} className="flow-edge-slot">
               {!isStart && ways.length > 0 && c && leaf && (
-                <label>「{a.name}」이(가) 어떻게 되면
+                <label>{josa(`「${a.name}」`, '이/가')} 어떻게 되면
                   <select value={cur} onChange={(ev) => { const k = Number(ev.target.value); if (k >= 0) set(setCond(w, node, slot.key, replaceLeaf(w, c, a, ways[k]!.cond))); }}>
                     {cur < 0 && <option value={-1}>(직접 쓴 조건 — 아래에서 고치세요)</option>}
                     {ways.map((x, k) => <option key={k} value={k}>{x.label}</option>)}

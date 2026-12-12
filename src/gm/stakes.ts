@@ -47,7 +47,7 @@ export function stakeEvents(world: WorldPackage, state: GameState, id: string, t
       if (!f) break;
       const rivals = (world.factions ?? []).filter((x) => x.id !== f.id).slice(0, 2);
       fx([{ reputation: f.id, delta: ok ? 6 : 2 }, ...(ok ? rivals.map((r) => ({ reputation: r.id, delta: -3 })) : [])], `${f.name} 편에 섰다`);
-      line = `${josa(f.name, '이/가')} 당신을 자기 편으로 여기기 시작한다${ok && rivals.length ? ` — ${rivals.map((r) => r.name).join('·')}은(는) 그것을 달갑지 않게 본다` : ''}`;
+      line = `${josa(f.name, '이/가')} 당신을 자기 편으로 여기기 시작한다${ok && rivals.length ? ` — ${josa(rivals.map((r) => r.name).join('·'), '은/는')} 그것을 달갑지 않게 본다` : ''}`;
       break;
     }
     case 'bond':

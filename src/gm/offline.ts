@@ -4,6 +4,7 @@
  *  - 분기 다양성 점검: 성향이 다른 정책으로 같은 세계를 굴려 갈라지는 정도를 잰다.
  * 판정·효과·걸린 것·후폭풍·국면은 AI가 있을 때와 같은 엔진 규칙을 쓴다.
  */
+import { josa } from '../engine/text/josa';
 import { TIME_STEPS } from '../engine/time';
 import { activeStorylet, parseOptionKey, storyletOf } from '../engine/storylets';
 import { currentPhase, phasesOf } from '../engine/phase';
@@ -27,7 +28,7 @@ export function offlineGuide(world: WorldPackage, s: GameState): GameEvent {
   const exits = (here?.connections ?? []).map((id) => world.locations.find((l) => l.id === id)).filter((l): l is NonNullable<typeof l> => !!l);
   return {
     type: 'gm_guide', summary: `${here?.name ?? '이곳'} — 지금 여기서 펼쳐질 일이 없다. 다른 곳으로 가 보자.`, suggestion: '',
-    choices: exits.map((l) => `${l.name}(으)로 향한다`), choiceKinds: exits.map(() => 'move'),
+    choices: exits.map((l) => `${josa(l.name, '으로/로')} 향한다`), choiceKinds: exits.map(() => 'move'),
   };
 }
 
