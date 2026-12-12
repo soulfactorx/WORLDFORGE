@@ -95,5 +95,11 @@ describe('흐름도 시뮬레이션 (v0.145)', () => {
     expect(r.endings['ending:ending/saint']).toBe(5);
     expect(r.pathTo['ending:ending/saint']!.slice(0, 2)).toEqual(prefix);
   });
-});
 
+  it('v0.173: 실패할 길이 없는 임무는 자동 탐색이 실패시키지 않는다 (에테리아가 결말 없이 막히지 않는다)', async () => {
+    const g = buildStoryGraph(aetheriaWorld);
+    const r = await simExplore(aetheriaWorld, g, { runs: 40, seed: 7 });
+    expect(r.deadEnds).toBe(0);
+    expect(Object.keys(r.endings).length).toBeGreaterThanOrEqual(3);
+  }, 60000);
+});

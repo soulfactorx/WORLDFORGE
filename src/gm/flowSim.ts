@@ -4,6 +4,7 @@
  *  - 열린 상자를 눌러 "어떻게 되었다"를 고르면(임무 완료·선택지·장면의 끝·전투 승패…) 사건과 효과를 넣고 엔진 한 단계를 돌린다
  *  - 자동 탐색: 무작위로 여러 번 끝까지 해 보고 — 어느 결말에 몇 번 이르는지, 한 번도 열리지 않는 상자, 결말 없이 막히는 길을 찾는다
  */
+import { encounterBlocked } from '../engine/encounter';
 import { evalCondition, varLabel, varValue } from '../engine/scenario';
 import { relationshipOf, reputationOf } from '../engine/relationship';
 import { traitsFor, traitValue } from '../engine/traits';
@@ -37,9 +38,17 @@ export function simStart(w: WorldPackage): LabResult {
 
 const ok = (w: WorldPackage, s: GameState, c: Parameters<typeof evalCondition>[2] | undefined) => (c ? evalCondition(w, s, c) : true);
 
+/** 세계 어딘가(결말·임무·장 조건…)가 "실패했는가"를 보는 임무 — 작가가 실패를 이야기의 길로 쓴 것 */
+const failWatchedCache = new WeakMap<WorldPackage, Set<string>>();
+function failWatched(w: WorldPackage): Set<string> {
+  let set = failWatchedCache.get(w);
+  if (!set) { set = new Set([...JSON.stringify(w).matchAll(/"questFailed":"([^"]+)"/g)].map((m) => m[1]!)); failWatchedCache.set(w, set); }
+  return set;
+}
+
 export function nodeSim(w: WorldPackage, s: GameState, n: GNode): NodeSim {
   switch (n.kind) {
-    case 'start': return { st: 'done', text: `${s.turn}번 진행함` };
+    case 'start': return { st: 'done', text: '시작됨' };
     case 'quest': {
       const q = w.quests?.find((x) => x.id === n.id); if (!q) return { st: 'none', text: '' };
       const p = s.quests[q.id];
@@ -75,7 +84,8 @@ export function nodeSim(w: WorldPackage, s: GameState, n: GNode): NodeSim {
       const e = w.encounters?.find((x) => x.id === n.id); if (!e) return { st: 'none', text: '' };
       const r = s.encounterResults?.[e.id];
       if (r) return { st: r.outcome === 'victory' ? 'done' : 'failed', text: { victory: '승리', defeat: '패배', fled: '도망' }[r.outcome] };
-      return ok(w, s, e.when) ? { st: 'open', text: '일어날 수 있음' } : { st: 'locked', text: '조건 거짓' };
+      // v0.173: 엔진과 같은 기준 (조건이 없어도 임무 단계에 걸린 조우는 그 단계에서만 — 최종 보스가 처음부터 🟢로 보이던 것)
+      { const why = encounterBlocked(w, s, e); return why ? { st: 'locked', text: why.startsWith('임무 단계') ? '임무 단계 대기' : '조건 거짓' } : { st: 'open', text: '일어날 수 있음' }; }
     }
     case 'event': {
       const e = w.events?.find((x) => x.id === n.id); if (!e) return { st: 'none', text: '' };
@@ -125,7 +135,9 @@ export function simActs(w: WorldPackage, s: GameState, n: GNode): SimAct[] {
       if (!last) outs.push({ id: 'stage', label: `${p.stage + 1}단계 「${q.stages[p.stage]?.objective ?? ''}」 끝내기`, weight: 4, run: ev(() => [{ type: 'quest_advanced', questId: q.id, name: q.name, stage: p.stage + 1, objective: q.stages[p.stage + 1]?.objective ?? '' }]) });
       if ((q.outcomes ?? []).length && last) for (const o of q.outcomes!) outs.push({ id: `out:${o.id}`, label: `완료 — 결과 「${o.name}」`, weight: 3, run: ev(() => [{ type: 'quest_completed', questId: q.id, name: q.name, stages: q.stages.length }, { type: 'quest_outcome', questId: q.id, questName: q.name, outcomeId: o.id, name: o.name }]) });
       else outs.push({ id: 'done', label: last ? '완료하기' : '남은 단계까지 모두 완료', weight: last ? 4 : 1, run: ev(() => [{ type: 'quest_completed', questId: q.id, name: q.name, stages: q.stages.length }]) });
-      outs.push({ id: 'fail', label: '실패하기', weight: 1, run: ev(() => [{ type: 'quest_failed', questId: q.id, name: q.name, reason: '시뮬레이션' }]) });
+      // v0.173: 실제로 실패할 길(실패 조건·대상·기한)이 없는 임무는 자동 탐색이 실패시키지 않는다 — 에테리아 「운명의 선택」을 억지로 실패시켜 판의 절반이 결말 없이 막힌다고 나왔다
+      const canFail = !!(q.fail || q.target || q.timeLimit || q.stages.some((x) => x.fail)) || failWatched(w).has(q.id);
+      outs.push({ id: 'fail', label: canFail ? '실패하기' : '억지로 실패하기 (이 임무에는 실패할 길이 없다)', weight: canFail ? 1 : 0, run: ev(() => [{ type: 'quest_failed', questId: q.id, name: q.name, reason: '시뮬레이션' }]) });
       return outs;
     }
     case 'choice': {
