@@ -70,7 +70,7 @@ export function stakeEvents(world: WorldPackage, state: GameState, id: string, t
     case 'theme': {
       if (!st.ref) break;
       fx([{ var: st.ref, add: (ok ? 2 : 1) * (st.dir ?? 1) }], label);
-      line = `세계의 방향이 기운다 — ${label}`;
+      line = '세계의 방향이 기운다'; // 기록에는 「이름 — 줄」로 보이므로 이름을 되풀이하지 않는다 (v0.173)
       break;
     }
     case 'thread':

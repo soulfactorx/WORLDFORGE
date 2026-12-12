@@ -48,7 +48,7 @@ export function runOfflineTurn(world: WorldPackage, state: GameState, choice: { 
   const lines: string[] = [];
   const fo = falloutEvents(world, s);
   fo.events.forEach(push);
-  for (const e of fo.events) if (e.type === 'fallout_fired') lines.push(`${e.text}.`);
+  // 돌아온 후폭풍은 기록에 ↩ 블록으로 보이므로 서술에서는 되풀이하지 않는다 (v0.173)
 
   let moved = false;
   if (choice.decision) {
@@ -96,7 +96,11 @@ export function runOfflineTurn(world: WorldPackage, state: GameState, choice: { 
   else if (opened && card) lines.push(card.text ?? card.situation);
   else if (!lines.length) lines.push(world.locations.find((l) => l.id === s.player.locationId)?.description ?? '시간이 흐른다.');
   push({ type: 'narration', text: lines.filter(Boolean).join('\n\n') });
-  if (!s.combat && !s.scene && !s.playerDead) push(offlineGuide(world, s));
+  if (!s.combat && !s.scene && !s.playerDead) {
+    const g = offlineGuide(world, s);
+    // 서술이 방금 카드 상황을 그대로 보여 줬으면 GM 상자는 되풀이하지 않고 묻기만 한다 (v0.173)
+    push(opened && card && !card.text && g.type === 'gm_guide' ? { ...g, summary: `「${card.title}」 — 어떻게 할까?` } : g);
+  }
   return { events, state: s };
 }
 
