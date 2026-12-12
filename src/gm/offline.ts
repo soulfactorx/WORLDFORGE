@@ -6,7 +6,7 @@
  */
 import { josa } from '../engine/text/josa';
 import { TIME_STEPS } from '../engine/time';
-import { activeStorylet, parseOptionKey, storyletOf } from '../engine/storylets';
+import { activeStorylet, eligibleStorylets, parseOptionKey, storyletOf } from '../engine/storylets';
 import { currentPhase, phasesOf } from '../engine/phase';
 import { parseStake, stakeValid } from '../engine/stakes';
 import type { WorldPackage } from '../engine/schema';
@@ -26,9 +26,12 @@ export function offlineGuide(world: WorldPackage, s: GameState): GameEvent {
   if (activeStorylet(world, s)) return basicGuide(world, s);
   const here = world.locations.find((l) => l.id === s.player.locationId);
   const exits = (here?.connections ?? []).map((id) => world.locations.find((l) => l.id === id)).filter((l): l is NonNullable<typeof l> => !!l);
+  // v0.173: 판정 한 번 실패하면 이동만 남던 것 — 이곳에 펼칠 카드가 더 있으면 "둘러본다", 없으면 "때를 기다린다"(시간이 흘러 국면이 바뀔 수 있다)
+  const more = eligibleStorylets(world, s).length > 0;
+  const stay = more ? '이곳을 더 둘러본다' : '잠시 머물며 때를 기다린다';
   return {
-    type: 'gm_guide', summary: `${here?.name ?? '이곳'} — 지금 여기서 펼쳐질 일이 없다. 다른 곳으로 가 보자.`, suggestion: '',
-    choices: exits.map((l) => `${josa(l.name, '으로/로')} 향한다`), choiceKinds: exits.map(() => 'move'),
+    type: 'gm_guide', summary: `${here?.name ?? '이곳'} — ${more ? '방금 일은 일단락됐다. 이곳을 더 둘러보거나 다른 곳으로 가 보자.' : '지금 여기서 펼쳐질 일이 없다. 다른 곳으로 가 보자.'}`, suggestion: '',
+    choices: [...exits.map((l) => `${josa(l.name, '으로/로')} 향한다`), stay], choiceKinds: [...exits.map(() => 'move'), more ? 'probe' : 'advance'],
   };
 }
 
