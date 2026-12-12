@@ -198,7 +198,9 @@ export function buildStoryGraph(w: WorldPackage): StoryGraph {
       const set = edges.some((e) => e.to === k), read = edges.some((e) => e.from === k);
       // 선언된 플래그는 GM(AI)이 그 설명대로 세운다 — 효과로 세우는 곳이 없어도 괜찮다
       const decl = (w.flags ?? []).find((f) => f.id === id);
-      add({ key: k, kind: 'flag', id, name: id, ...(decl?.when?.trim() ? { sub: `GM이 세움: ${decl.when.trim()}` } : {}),
+      // v0.173: 영어 ID 대신 「언제 세우는지」를 이름으로 (ID는 부제로)
+      const when = decl?.when?.trim().replace(/^플레이어가\s+/, '').replace(/\s*\((엔진|카드) 전용\)$/, '');
+      add({ key: k, kind: 'flag', id, name: when ? when.slice(0, 40) : id, ...(when ? { sub: `플래그 ${id}` } : {}),
         ...(read && !set && !decl ? { warn: '이 플래그를 세우는 곳이 없다 — 효과로 세우거나 플래그 목록에 「언제 세우는지」를 적어 GM이 세우게 하세요' } : {}) });
     } else if (kind === 'item') { const d = itemDef(w, id); add({ key: k, kind: 'item', id, name: d?.name ?? id, ...(d ? { sub: '기본 아이템' } : { warn: '세계에 없는 아이템을 가리킨다' }) }); }
     else if (kind === 'monster') { const d = monsterTable(w)[id]; add({ key: k, kind: 'monster', id, name: d?.name ?? id, ...(d ? { sub: '기본 적' } : { warn: '세계에 없는 적을 가리킨다' }) }); }
