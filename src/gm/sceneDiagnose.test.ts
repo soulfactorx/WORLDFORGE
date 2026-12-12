@@ -29,7 +29,7 @@ describe('장면 끝 진단', () => {
   it('수치를 움직이는 행동이 없다', () => {
     const d = base({ ends: [{ id: 'bad', name: '사고', when: { gauge: 'r', gte: 5 }, outcome: 'failure' }, { id: 'win', name: '도착', when: { gauge: 'p', gte: 6 }, outcome: 'success' }] });
     const s = whyOf(d, 'bad');
-    expect(s).toContain('위험을(를) 올리는 행동이나 반작용이 하나도 없습니다');
+    expect(s).toContain('위험을 올리는 행동이나 반작용이 하나도 없습니다');
     expect(s).toContain('변화를 넣으세요');
   });
   it('위의 끝이 더 느슨한 기준으로 먼저 난다 (순서)', () => {
@@ -89,7 +89,7 @@ describe('장면 끝 진단', () => {
     const rounds = base({ maxRounds: 3, timeoutEnd: 'late', actions: [{ id: 'go', name: '나아간다', success: { gauges: { p: 1 } } }],
       ends: [{ id: 'win', name: '도착', when: { gauge: 'p', gte: 6 }, outcome: 'success' }, { id: 'late', name: '시간 초과', when: { round: 99 }, outcome: 'neutral' }] });
     const rr = fixAndCount(rounds, 'win');
-    expect(rr.label).toBe('차례 한도를 6(으)로 늘리기');
+    expect(rr.label).toBe('차례 한도를 6으로 늘리기');
     expect(rr.left).toBe(false);
     // 모두·어느 하나 조건 안쪽의 기준도 제자리만 바꾼다
     const nested = base({ ends: [{ id: 'x', name: '초월', when: { all: [{ gauge: 'r', lte: 10 }, { gauge: 'p', gte: 12 }] }, outcome: 'success' }, { id: 'win', name: '도착', when: { gauge: 'p', gte: 6 }, outcome: 'success' }] });

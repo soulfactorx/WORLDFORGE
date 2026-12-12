@@ -18,7 +18,7 @@ describe('주인공 정보 양식 (v0.68)', () => {
   });
   it('필수 칸·성별 확인', () => {
     const p = { fields: [{ id: 'clan', label: '가문', kind: 'text' as const, required: true }] };
-    expect(profileErrors(p, '', {})).toEqual(['성별을 고르세요.', '가문을(를) 적으세요.']);
+    expect(profileErrors(p, '', {})).toEqual(['성별을 고르세요.', '가문을 적으세요.']);
     expect(profileErrors(p, '여성', { clan: '로즈' })).toEqual([]);
   });
   it('시트에 남고, 서술·판단 AI는 전부, NPC는 보이는 것만 안다', () => {
