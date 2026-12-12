@@ -5,7 +5,7 @@
  * 판정·효과·걸린 것·후폭풍·국면은 AI가 있을 때와 같은 엔진 규칙을 쓴다.
  */
 import { josa } from '../engine/text/josa';
-import { TIME_STEPS } from '../engine/time';
+import { turnMinutes } from '../engine/time';
 import { activeStorylet, eligibleStorylets, parseOptionKey, storyletOf } from '../engine/storylets';
 import { currentPhase, phasesOf } from '../engine/phase';
 import { parseStake, stakeValid } from '../engine/stakes';
@@ -83,19 +83,22 @@ export function runOfflineTurn(world: WorldPackage, state: GameState, choice: { 
     moved = true;
     lines.push(`당신은 ${to.name}에 닿는다. ${to.description.split(/(?<=[.!?。])\s/)[0] ?? ''}`);
   }
-  push({ type: 'time_advanced', minutes: TIME_STEPS.scene.minutes + (moved ? 30 : 0) });
+  // v0.173: 행동 하나에 늘 장면 하나(2시간)+이동이 흘러 하루가 금방 갔다 — 갈림길·둘러보기는 대화 한 판, 기다리기만 장면 하나 (세계 시간 속도도 따른다)
+  const waited = !choice.option && !choice.move && !choice.decision && choice.text.includes('때를 기다린다');
+  push({ type: 'time_advanced', minutes: turnMinutes(world, waited ? 'scene' : 'exchange', moved).minutes });
   const sc = scenarioEvents(world, s);
   sc.events.forEach(push);
   const ph = phaseEvents(world, s, events);
   ph.forEach(push);
-  for (const e of ph) if (e.type === 'phase_changed' && e.from) lines.push(`— ${e.name}. ${e.announce ?? ''}`.trim());
+  // 국면이 바뀐 줄은 서술 중간에 끼우지 않고 맨 끝에 (v0.173)
+  const phaseLines = ph.flatMap((e) => (e.type === 'phase_changed' && e.from ? [`— ${e.name}. ${e.announce ?? ''}`.trim()] : []));
   if (!s.combat && !s.scene) openStoryletEvents(world, s, { quiet: true }).forEach(push);
   const card = activeStorylet(world, s);
   const opened = events.find((e) => e.type === 'storylet_opened');
   if (s.combat) lines.push('적이 나타났다 — 싸움이다.');
   else if (opened && card) lines.push(card.text ?? card.situation);
-  else if (!lines.length) lines.push(world.locations.find((l) => l.id === s.player.locationId)?.description ?? '시간이 흐른다.');
-  push({ type: 'narration', text: lines.filter(Boolean).join('\n\n') });
+  else if (!lines.length && !phaseLines.length) lines.push(world.locations.find((l) => l.id === s.player.locationId)?.description ?? '시간이 흐른다.');
+  push({ type: 'narration', text: [...lines, ...phaseLines].filter(Boolean).join('\n\n') });
   if (!s.combat && !s.scene && !s.playerDead) {
     const g = offlineGuide(world, s);
     // 서술이 방금 카드 상황을 그대로 보여 줬으면 GM 상자는 되풀이하지 않고 묻기만 한다 (v0.173)
