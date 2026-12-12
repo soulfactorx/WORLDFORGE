@@ -985,6 +985,40 @@ const usesResource = (c: CardDef) => !!c.resource || !!c.spellLevel;
 const isRangedCard = (c: CardDef) =>
   (c.effect.type === 'attack' && c.effect.attack.kind === 'ranged') || c.effect.type === 'save_damage' || c.effect.type === 'auto_damage';
 
+/** 주사위 식의 최대값 (예: 2d6+3 → 15) */
+export function diceMax(notation: string): number {
+  let total = 0;
+  for (const m of notation.replace(/\s+/g, '').matchAll(/([+-]?)(\d*)d(\d+)|([+-]?)(\d+)/g)) {
+    if (m[3]) total += (m[1] === '-' ? -1 : 1) * Number(m[2] || 1) * Number(m[3]);
+    else if (m[5]) total += (m[4] === '-' ? -1 : 1) * Number(m[5]);
+  }
+  return total;
+}
+
+/**
+ * 이 전투원이 적에게 한 번에 받을 수 있는 가장 큰 피해 (v0.173) — 자동 전투가 "한 방에 쓰러질 수 있다"를 알게.
+ * 살아 있는 적의 공격 카드 피해 주사위 최대값 (치명타는 넣지 않는다)
+ */
+export function biggestHit(cs: CombatState, targetId: string): number {
+  const t = cs.combatants[targetId];
+  if (!t) return 0;
+  let best = 0;
+  for (const o of opponents(cs, t)) {
+    if (!alive(o)) continue;
+    for (const c of handOf(o)) {
+      const e = c.effect;
+      const dmg = e.type === 'attack' ? e.attack.damage : e.type === 'save_damage' || e.type === 'area_save' ? e.damage : e.type === 'auto_damage' ? e.damage : '';
+      if (dmg) best = Math.max(best, diceMax(dmg) * (e.type === 'auto_damage' ? e.count : 1));
+    }
+  }
+  return best;
+}
+
+/** 위험한가: HP가 최대치의 1/3 이하이거나, 다친 상태에서 적의 한 방에 쓰러질 수 있다 (멀쩡한데도 강한 적 앞이라고 멈추지는 않게 3/4 아래부터) */
+export function inDanger(cs: CombatState, c: Combatant): boolean {
+  return c.hp > 0 && (c.hp <= c.maxHp / 3 || (c.hp <= c.maxHp * 0.75 && c.hp <= biggestHit(cs, c.id)));
+}
+
 /** 동료(또는 자동 전투에서 플레이어, v0.112)의 행동 계획 */
 export function planCompanionAction(cs: CombatState, order: PartyOrder = DEFAULT_ORDER, allowPlayer = false): PlannedAction | null {
   const id = currentActorId(cs);
@@ -992,7 +1026,8 @@ export function planCompanionAction(cs: CombatState, order: PartyOrder = DEFAULT
   if (a.side !== 'party' || (a.isPlayer && !allowPlayer) || cs.outcome || hasCondition(a, 'stunned')) return null;
   const usable = handOf(a).filter((c) => !unusableReason(cs, id, c));
   const party = Object.values(cs.combatants).filter((o) => o.side === 'party' && alive(o));
-  const critical = (c: Combatant) => c.hp <= c.maxHp / 3;
+  // v0.173: 1/3 기준만으로는 HP 5/12에서 10 피해를 맞을 때까지 공격만 했다 — 적의 한 방도 본다
+  const critical = (c: Combatant) => inDanger(cs, c);
   if (a.prone && cs.economy.move) return { cardId: 'basic/stand', target: a.id };
 
   // 0) 빈사 아군 살리기: 치료 카드로 쓰러진 아군을 일으킨다 (무엇보다 우선)
@@ -1008,6 +1043,13 @@ export function planCompanionAction(cs: CombatState, order: PartyOrder = DEFAULT
       const t = ts.reduce((m, x) => (x.hp / x.maxHp < m.hp / m.maxHp ? x : m));
       return { cardId: card.id, target: t.id };
     }
+  }
+
+  // 1.5) 보너스 행동 회복 (재기의 바람·치유의 말·물약): 공격과 함께 쓸 수 있으므로 절반 아래로 다치면 먼저 쓴다.
+  //      소지품(물약)은 아껴서 위급할 때만
+  for (const card of usable.filter((c) => c.effect.type === 'heal' && c.cost === 'bonus')) {
+    const ts = validTargets(cs, id, card).map((t) => cs.combatants[t as string]!).filter((o) => o.hp > 0 && o.hp < o.maxHp && (critical(o) || (card.kind !== 'item' && o.hp <= o.maxHp / 2)));
+    if (ts.length) return { cardId: card.id, target: ts.reduce((m, x) => (x.hp / x.maxHp < m.hp / m.maxHp ? x : m)).id };
   }
 
   // 2) 공격

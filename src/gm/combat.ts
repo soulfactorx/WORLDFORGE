@@ -4,7 +4,7 @@ import { genreGuide, levelCapOf, reskinner } from '../engine/genre';
 import { RATING_GUIDE } from '../engine/rating';
 import { createRng, type Rng } from '../engine/dice/rng';
 import {
-  type CombatState, currentActorId, DEFAULT_ORDER, planCompanionAction, resolveCard, runAutoTurns, startCombat, type Target, type PartyOrder, type CompanionEntry,
+  cardOf, type CombatState, currentActorId, DEFAULT_ORDER, inDanger, planCompanionAction, resolveCard, runAutoTurns, startCombat, type Target, type PartyOrder, type CompanionEntry,
 } from '../engine/combat/combat';
 import type { WorldPackage } from '../engine/schema';
 import type { GameEvent } from '../engine/state/events';
@@ -252,8 +252,10 @@ export function autoFightEvents(world: WorldPackage, state: GameState): { events
     if (!cs || cs.outcome) break;
     if (currentActorId(cs) !== 'player') { runEnemies(b, rng); continue; }
     const me = cs.combatants.player!;
-    if (me.hp <= me.maxHp * AUTO_STOP_HP) { stopped = true; break; }
     const plan = planCompanionAction(cs, DEFAULT_ORDER, true);
+    // 위험하면 멈춘다 (v0.173: 적의 한 방에 쓰러질 수 있어도). 다만 회복할 수 있으면 회복을 먼저 쓴다
+    const healing = plan && cardOf(me, plan.cardId).effect.type === 'heal';
+    if (!healing && (me.hp <= me.maxHp * AUTO_STOP_HP || inDanger(cs, me))) { stopped = true; break; }
     if (plan) {
       let r;
       try { r = resolveCard(cs, 'player', plan.cardId, plan.target, rng); } catch { r = null; }

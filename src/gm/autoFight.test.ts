@@ -25,4 +25,32 @@ describe('자동 전투 (v0.112)', () => {
     expect(ended + stopped).toBeGreaterThan(0);
     expect(ended).toBeGreaterThan(0);
   });
+
+  it('v0.173: 다쳤으면 보너스 행동 회복(재기의 바람)을 먼저 쓰고, 적의 한 방에 쓰러질 수 있으면 멈춘다', async () => {
+    const { handOf, biggestHit, diceMax } = await import('../engine/combat/combat');
+    const { createCharacter, suggestedStandardArray } = await import('../engine/character/sheet');
+    const fighter = () => createCharacter({ name: '나', classId: 'fighter', method: 'standard', abilities: suggestedStandardArray('fighter'), skills: ['athletics', 'perception'] });
+    expect(diceMax('2d6+3')).toBe(15);
+    expect(diceMax('1d4-1')).toBe(3);
+    let healed = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      let s = replay(startEvents(sampleWorld, fighter(), seed).map((event, seq) => ({ saveId: 's', seq, turn: 0, event })));
+      s = apply(s, beginEncounterAnywhere(sampleWorld, s, 'enc/clearing-wolves', 1));
+      if (!s.combat) continue;
+      const me = s.combat.combatants.player!;
+      if (!handOf(me).some((c) => c.id === 'fighter/second_wind')) continue;
+      // 플레이어 차례가 아닐 수 있으니, 자동 전투가 처음 고르는 플레이어 행동을 본다
+      me.hp = Math.max(Math.ceil(me.maxHp * 0.45), Math.ceil(me.maxHp / 3) + 1);
+      const a = autoFightEvents(sampleWorld, s);
+      const first = a.events.find((e) => e.type === 'combat_action' && e.actorId === 'player');
+      if (first?.type === 'combat_action') { expect(first.cardId).toBe('fighter/second_wind'); healed++; }
+      // 멈췄다면 위험해서다: HP 40% 이하이거나 한 방에 쓰러질 수 있다
+      const after = apply(s, a.events);
+      if (a.stopped && after.combat) {
+        const p = after.combat.combatants.player!;
+        expect(p.hp <= p.maxHp * 0.4 || p.hp <= biggestHit(after.combat, 'player')).toBe(true);
+      }
+    }
+    expect(healed).toBeGreaterThan(0);
+  });
 });
