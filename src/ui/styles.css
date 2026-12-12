@@ -1570,3 +1570,7 @@ button.tag-pill { min-height: 36px; padding: 4px 10px; cursor: pointer; }
 .flow-dialog > * { flex-shrink: 0; }
 .flow-lib-list { min-height: 120px; }
 
+
+/* v0.173: 흐름도 보는 법 (접힘) */
+.flow-help { margin: 4px 0; }
+.flow-help > summary { cursor: pointer; padding: 8px 0; min-height: 36px; box-sizing: border-box; }

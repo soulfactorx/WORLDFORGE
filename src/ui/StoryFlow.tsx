@@ -250,7 +250,8 @@ export function StoryFlow({ w, set, onTab, onSave, dirty }: { w: WorldPackage; s
         {wide && onSave && <button type="button" className="small primary" onClick={onSave} title="세계 저장">{dirty ? '● ' : ''}저장</button>}
         <button type="button" className={`small${wide ? ' on' : ''}`} aria-pressed={wide} onClick={() => setWide(!wide)} title={wide ? '원래 화면으로 (Esc)' : '흐름도가 화면 전체를 쓴다 — 머리말·탭을 가린다'} aria-label={wide ? '넓게 보기 끝' : '넓게 보기'}>{wide ? '✕' : '⛶'}<span className="flow-bar-label">{wide ? ' 넓게 끝' : ' 넓게'}</span></button>
       </div>
-      {tools && <p className="muted small">세계의 <b>임무·결말·갈래 카드·장면·함정·전투·결정적 선택·사건</b>이 어떤 조건으로 이어지는지 그린 지도입니다. <b>▶ 플레이 시작</b>에서 출발해 {down ? '아래로' : '오른쪽으로'} 흘러가 맨 끝의 <b>◆ 결말</b>에 이릅니다. 화살표 <b>A → B</b>는 "A가 끝나거나(고르거나 · 세우면) B가 열린다"는 뜻입니다. 상자를 누르면 자세히 보고 고치며, 상자의 <b>●</b> 손잡이를 다른 상자로 끌면 둘을 잇습니다. 상자를 끌면(휴대폰은 길게 누른 뒤 끌면) 자리를 옮기고, 옮긴 자리는 세계와 함께 저장됩니다.</p>}
+      {/* v0.173: 설명을 접어 두어 흐름도 캔버스가 위로 올라오게 */}
+      {tools && <details className="flow-help small"><summary className="muted">ⓘ 흐름도 보는 법</summary><p className="muted small">세계의 <b>임무·결말·갈래 카드·장면·함정·전투·결정적 선택·사건</b>이 어떤 조건으로 이어지는지 그린 지도입니다. <b>▶ 플레이 시작</b>에서 출발해 {down ? '아래로' : '오른쪽으로'} 흘러가 맨 끝의 <b>◆ 결말</b>에 이릅니다. 화살표 <b>A → B</b>는 "A가 끝나거나(고르거나 · 세우면) B가 열린다"는 뜻입니다. 상자를 누르면 자세히 보고 고치며, 상자의 <b>●</b> 손잡이를 다른 상자로 끌면 둘을 잇습니다. 상자를 끌면(휴대폰은 길게 누른 뒤 끌면) 자리를 옮기고, 옮긴 자리는 세계와 함께 저장됩니다.</p></details>}
       <div className="flow-toolbar">
         {tools && <>
         <div className="flow-kinds">
