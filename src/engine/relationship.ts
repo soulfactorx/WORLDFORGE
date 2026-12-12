@@ -69,7 +69,8 @@ export function stageOf(r: Partial<Relationship>, romanceable = false): Stage {
   const x = { ...ZERO, ...r };
   if (x.grudge >= 60 || x.affinity <= -70) return '숙적';
   if (x.affinity <= -40 || x.grudge >= 35) return '적대';
-  if (x.affinity < -10 || x.trust < -10 || x.grudge >= 15) return '경계';
+  // v0.173: 축 하나하나는 기준 아래여도 나쁜 쪽이 모이면 경계 (신뢰 -8 · 원한 +8인데 「낯섦」으로 보이던 것)
+  if (x.affinity < -10 || x.trust < -10 || x.grudge >= 15 || x.grudge + Math.max(0, -x.trust) + Math.max(0, -x.affinity) >= 15) return '경계';
   if (romanceable && x.intimacy >= 60 && x.affinity >= 50) return '연인';
   if (x.intimacy >= 60 && x.affinity >= 50 && x.trust >= 40) return '절친';
   if (x.affinity >= 35 && (x.trust >= 25 || x.intimacy >= 25)) return '친구';

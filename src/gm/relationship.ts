@@ -97,7 +97,7 @@ export function relationshipEvents(
       const other = world.characters.find((c) => c.id === r.other);
       if (!other || state.deadNpcs.includes(other.id)) continue;
       jealous.add(other.id);
-      push(relationshipEvent(world, s, other, { grudge: Math.ceil(intimacy / 2), affinity: -Math.ceil(intimacy / 2) }, `${josa(npc.name, '과/와')} 가까워지는 것을 보았다 (질투)`));
+      push(relationshipEvent(world, s, other, { grudge: Math.ceil(intimacy / 2), affinity: -Math.ceil(intimacy / 2) }, `${josa(nameFor(world, s, npc), '과/와')} 가까워지는 것을 보았다 (질투)`));
     }
   }
   // 파급: 호감이 크게(3 이상) 움직였을 때만
@@ -111,7 +111,7 @@ export function relationshipEvents(
       const delta: Partial<Relationship> = hostile
         ? (closer ? { grudge: amount } : { affinity: amount })
         : (closer ? { affinity: amount } : { grudge: amount });
-      const why = `${josa(npc.name, '과/와')} ${closer ? '가까워졌다' : '틀어졌다'} (${r.label})`;
+      const why = `${josa(nameFor(world, s, npc), '과/와')} ${closer ? '가까워졌다' : '틀어졌다'} (${r.label})`;
       push(relationshipEvent(world, s, other, delta, why));
     }
   }

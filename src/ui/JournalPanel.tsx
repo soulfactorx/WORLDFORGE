@@ -1,4 +1,5 @@
 import { worldVars } from '../engine/vars';
+import { displayName } from '../engine/names';
 import { currentPhase, phasesOf } from '../engine/phase';
 import { ZoomImg } from './Lightbox';
 import { RichText } from './RichText';
@@ -87,7 +88,7 @@ export function JournalPanel({ world, state }: { world: WorldPackage; state: Gam
                 <span className={`tag ${q.kind === 'main' ? 'confirmed' : ''}`}>{q.kind === 'main' ? '메인' : '사이드'}</span>{' '}
                 {q.type && <span className="tag">{QUEST_TYPE_LABEL[q.type]}</span>}{' '}
                 <b>{q.name}</b>
-                {q.giver && <span className="small muted"> · 의뢰인 {world.characters.find((c) => c.id === q.giver)?.name}</span>}
+                {q.giver && <span className="small muted"> · 의뢰인 {(() => { const g = world.characters.find((c) => c.id === q.giver); return g ? displayName(state, g) : ''; })()}</span>}
                 {p.done ? <span className={`small ${p.failed ? 'warn-text' : 'muted'}`}> — {p.failed ? '실패' : '완료'}{outcomeName(q, p.outcome) && ` · ${outcomeName(q, p.outcome)}`}</span> : <div className="small">▸ {q.stages[p.stage]?.objective}{deadline(q.timeLimit?.days, p.startedAt)}</div>}
                 {!p.done && q.motive && <div className="small muted">왜: {q.motive}</div>}
                 {!!q.clues?.length && <div className="small muted">단서 {q.clues.filter(knows).length}/{q.clues.length}{q.truth && knows(q.truth) ? ' · 진실에 닿았다' : ''}</div>}
@@ -158,7 +159,7 @@ export function JournalPanel({ world, state }: { world: WorldPackage; state: Gam
               <li key={c.id}>
                 <div className="row">
                   {c.portrait && <ZoomImg className="portrait small-portrait" src={c.portrait} alt={c.name} />}
-                  <b>{c.name}</b>
+                  <b>{displayName(state, c)}</b>
                   <span className={`tag ${HOSTILE_STAGES.includes(stage) ? 'stage-hostile' : stage === '낯섦' || stage === '아는 사이' ? '' : 'stage-close'} ${stage === '연인' ? 'stage-lover' : ''}`}>{stage}</span>
                   {state.party[c.id] && <span className="tag confirmed">동료</span>}
                   {state.party[c.id] && <span className={`small ${loyalty < OBEY_LOYALTY ? 'warn-text' : 'muted'}`} title="충성도가 낮으면 전투 명령을 따르지 않는다">충성 {loyalty}</span>}
