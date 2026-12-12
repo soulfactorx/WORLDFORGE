@@ -214,7 +214,17 @@ function PlayWorld({ saveId, settings: mySettings, onExit, onConnect, world }: {
     };
   }, [!!state, !!logRef.current]);
   // 손가락이 화면에 닿아 있는 동안은 절대 끌어내리지 않는다
-  useEffect(() => { if (follow.current && !touching.current) toBottom(); else if (!follow.current) setBehind(true); }, [state?.log.length, streaming]);
+  // v0.173: 이미 맨 아래면(글이 짧아 스크롤할 것이 없어도) "새 글" 버튼을 띄우지 않는다
+  const atBottom = () => { const s = scroller(); return s.scrollHeight - s.scrollTop - s.clientHeight < 12; };
+  useEffect(() => {
+    if (follow.current && !touching.current) toBottom();
+    else if (!follow.current) requestAnimationFrame(() => { if (atBottom()) { follow.current = true; setBehind(false); } else setBehind(true); });
+  }, [state?.log.length, streaming]);
+  // 패널을 닫거나 쓰러진 뒤 레이아웃이 바뀌어 맨 위로 튀던 것 (v0.173): 따라가던 중이었으면 다시 맨 아래로
+  useEffect(() => {
+    const id = requestAnimationFrame(() => { if (follow.current && !touching.current) toBottom(); });
+    return () => cancelAnimationFrame(id);
+  }, [panel, !!state?.playerDead, !!state?.combat]);
 
   // 연출 (설계 v3 R10): 새로 생긴 기록에 효과음·음성, 장면에 맞는 음악
   const seenLog = useRef<number | null>(null);
@@ -450,6 +460,8 @@ function PlayWorld({ saveId, settings: mySettings, onExit, onConnect, world }: {
 
   async function undo() {
     await undoLastTurn(saveId);
+    // 되돌린 턴에 얻은 것·알림·연출 창은 함께 지운다 (v0.173: 「이번 턴: 알게 된 것 1」이 남아 있던 것)
+    setRewards([]); setLoot(null); setLevelInfo(null); setNotice('');
     await reload();
   }
 
