@@ -21,7 +21,8 @@ import { afterFightOffline, runOfflineTurn } from '../gm/offline';
 import { currentActorId } from '../engine/combat/combat';
 import { currentPhase, tensionOf } from '../engine/phase';
 import { stakeLabel } from '../engine/stakes';
-import { activeStorylet } from '../engine/storylets';
+import { activeStorylet, parseOptionKey } from '../engine/storylets';
+import { checkInfo } from '../engine/checkInfo';
 import type { PartyOrder, Target } from '../engine/combat/combat';
 import type { GameEvent } from '../engine/state/events';
 import { CombatPanel } from './CombatPanel';
@@ -559,7 +560,13 @@ function PlayWorld({ saveId, settings: mySettings, onExit, onConnect, world }: {
                       const stakeTag = stake && loadPlayPrefs().display !== 'immersive' ? stakeLabel(world, state, stake) : '';
                       return (
                         <button key={k} type="button" className={kind ? `choice-${e.choiceKinds![k]}` : undefined} onClick={() => (opens ? commitScene((s) => startSceneEvents(world, s, opens.id)) : offline ? submitOffline(c, option, e.choiceKinds?.[k] === 'move') : submit(c, sk ? `skill:${sk}` : undefined, undefined, stake, option))} title={kind ? `${kind.label}: ${kind.desc}` : undefined}>
-                          {stakeTag ? <span className="choice-kind stake-tag">{opens ? '🎭 장면' : stakeTag}</span> : kind ? <span className="choice-kind">{opens ? '🎭 장면' : `${kind.icon} ${kind.label}`}</span> : `${k + 1}. `}{c}{!opens && sk && sk in SKILLS && <span className="skill-badge">🎲 {detail || !approachOf(sk) ? SKILLS[sk as SkillId].name : APPROACHES[approachOf(sk)!].name} {fmt(checkModifier(state.player.sheet, { kind: 'skill', skill: sk as SkillId }).total)}{state.player.sheet.skillProficiencies.includes(sk as SkillId) ? ' ★' : ''}</span>}
+                          {stakeTag ? <span className="choice-kind stake-tag">{opens ? '🎭 장면' : stakeTag}</span> : kind ? <span className="choice-kind">{opens ? '🎭 장면' : `${kind.icon} ${kind.label}`}</span> : `${k + 1}. `}{c}{!opens && sk && sk in SKILLS && (() => {
+                            // v0.173: 접근법 이름 대신 실제로 굴리는 기술·능력치, 정해진 난이도가 있으면 DC와 성공 가능성
+                            const info = checkInfo(state.player.sheet, sk, option ? parseOptionKey(world, option)?.option.check?.dc : undefined, state.dcMod)!;
+                            return <span className="skill-badge" title={info.dc ? `${info.label} 판정 · DC ${info.dc} — 성공 ${info.success}% · 대가를 치르더라도 해내기 ${info.notFail}%` : `${info.label} 판정`}>
+                              🎲 {info.label} {fmt(info.mod)}{info.proficient ? ' ★' : ''}{info.dc ? ` · ${info.difficulty} ${info.notFail}%` : ''}
+                            </span>;
+                          })()}
                         </button>
                       );
                     })}
@@ -630,7 +637,7 @@ function PlayWorld({ saveId, settings: mySettings, onExit, onConnect, world }: {
       <form className="input-row" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <select className="use-select" value={use} onChange={(e) => setUse(e.target.value)} title="이 행동에 쓸 접근법·기술 (판정이 필요할 때 이것으로 굴린다)">
           <option value="">🎲 {detail ? '기술·능력' : '접근법'} (자동)</option>
-          {!detail && APPROACH_IDS.map((a) => { const b = bestSkill(state.player.sheet, a); return <option key={a} value={`approach:${a}`}>{APPROACHES[a].icon} {APPROACHES[a].name} {fmt(b.mod)} — {APPROACHES[a].desc}</option>; })}
+          {!detail && APPROACH_IDS.map((a) => { const b = bestSkill(state.player.sheet, a); return <option key={a} value={`approach:${a}`}>{APPROACHES[a].icon} {APPROACHES[a].name} {fmt(b.mod)} ({SKILLS[b.skill].name}) — {APPROACHES[a].desc}</option>; })}
           {detail && <><optgroup label="기술">
             {[...SKILL_IDS].sort((a, b) => Number(state.player.sheet.skillProficiencies.includes(b)) - Number(state.player.sheet.skillProficiencies.includes(a))).map((k) => (
               <option key={k} value={`skill:${k}`}>{SKILLS[k].name} {fmt(checkModifier(state.player.sheet, { kind: 'skill', skill: k }).total)}{state.player.sheet.skillProficiencies.includes(k) ? ' ★' : ''}</option>
